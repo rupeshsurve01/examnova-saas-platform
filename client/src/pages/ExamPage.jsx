@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import API from "../services/api";
 import QuestionCard from "../components/QuestionCard";
 import ExamTimer from "../components/ExamTimer";
+import Logo from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
 
 function ExamPage() {
@@ -156,7 +157,7 @@ function ExamPage() {
         <div className="container-card overflow-hidden">
           <header className="topbar exam-topbar">
             <div>
-              <div className="brand">ExamNova</div>
+              <Logo to="/dashboard" size="small" />
               <p className="text-sm text-[var(--muted)]">
                 {attempt?.examId?.examCode
                   ? `Exam interface | ${attempt.examId.examCode}`

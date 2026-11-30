@@ -388,19 +388,23 @@ const TeacherResults = () => {
           <button
             type="button"
             className="secondary-button teacher-results-action-button"
+           
             onClick={() => fetchResults(true)}
             disabled={refreshingResults}
           >
             {refreshingResults ? "Refreshing..." : "Refresh Results"}
           </button>
-          <button
+
+          <button  style={{ margin: "10px" }} ></button>
+          
+          {/* <button
             type="button"
             className="primary-button teacher-results-action-button"
             onClick={handleQueueResultsExport}
             disabled={isQueueingExport}
           >
             {isQueueingExport ? "Queueing Export..." : "Queue Background Export"}
-          </button>
+          </button> */}
           <button
             type="button"
             className="secondary-button teacher-results-action-button"

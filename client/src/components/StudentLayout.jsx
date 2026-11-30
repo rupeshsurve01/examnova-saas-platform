@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Logo from "./Logo";
 
 function StudentLayout() {
   const { user, logout } = useAuth();
@@ -16,7 +17,7 @@ function StudentLayout() {
     <div className="student-layout">
       <header className="student-navbar">
         <div className="student-navbar-brand">
-          <div className="brand">ExamNova</div>
+          <Logo to="/dashboard" />
           <p className="student-navbar-subtitle">Student workspace</p>
         </div>
 

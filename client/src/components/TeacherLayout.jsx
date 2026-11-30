@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Logo from "./Logo";
 
 const navItems = [
   { to: "/teacher", label: "Dashboard", end: true },
@@ -28,7 +29,7 @@ function TeacherLayout() {
     <div className="teacher-layout">
       <header className="teacher-mobile-topbar">
         <div>
-          <div className="brand">ExamNova</div>
+          <Logo to="/teacher" size="small" />
           <p className="teacher-sidebar-subtitle">Teacher control center</p>
         </div>
         <button
@@ -57,7 +58,7 @@ function TeacherLayout() {
         className={`teacher-sidebar ${isSidebarOpen ? "teacher-sidebar-open" : ""}`}
       >
         <div className="teacher-sidebar-header">
-          <div className="brand">ExamNova</div>
+          <Logo to="/teacher" />
           <p className="teacher-sidebar-subtitle">Teacher control center</p>
         </div>
 

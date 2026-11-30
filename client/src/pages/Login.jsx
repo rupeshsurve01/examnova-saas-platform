@@ -2,6 +2,7 @@ import { useState } from "react";
 import API from "../services/api";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Logo from "../components/Logo";
 
 function Login() {
   const [email, setEmail] = useState("");
@@ -33,7 +34,7 @@ function Login() {
     <div className="auth-layout">
       <div className="auth-card">
         <section className="auth-side">
-          <div className="brand">ExamNova</div>
+          <Logo to="/" size="large" />
           <div className="mt-8">
             <h1 className="page-title">Student Examination Portal</h1>
             <p className="page-subtitle mt-3">

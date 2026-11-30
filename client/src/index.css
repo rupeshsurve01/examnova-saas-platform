@@ -97,10 +97,52 @@
   }
 
   .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.05rem;
     font-size: 1.28rem;
     font-weight: 700;
     color: var(--primary-dark);
     letter-spacing: 0.01em;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .brand:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--primary);
+    outline-offset: 4px;
+  }
+
+  .brand-mark {
+    display: block;
+    flex: none;
+    object-fit: contain;
+  }
+
+  .brand-small .brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-medium .brand-mark {
+    width: 40px;
+    height: 40px;
+  }
+
+  .brand-large .brand-mark {
+    width: 48px;
+    height: 48px;
+  }
+
+  .brand-icon-only {
+    gap: 0;
+  }
+
+  .brand-icon-only .brand-mark {
+    width: 40px;
+    height: 40px;
   }
 
   .page-header {
@@ -2453,6 +2495,11 @@
 
   .brand {
     font-size: 1.05rem;
+  }
+
+  .brand-large .brand-mark {
+    width: 42px;
+    height: 42px;
   }
 
   .teacher-mobile-topbar,
