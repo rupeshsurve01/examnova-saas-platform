@@ -1186,20 +1186,93 @@
 
 .teacher-chart-card {
   border: 1px solid #d9e5f7;
-  border-radius: 18px;
+  border-radius: 20px;
   background:
     radial-gradient(circle at top right, rgba(47, 111, 237, 0.08), transparent 34%),
     linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
-  padding: 18px;
+  padding: 22px;
+  box-shadow: 0 10px 24px rgba(47, 111, 237, 0.06);
+}
+
+.teacher-chart-card:hover {
+  border-color: #c6d7f4;
+  box-shadow: 0 16px 30px rgba(47, 111, 237, 0.12);
+}
+
+.teacher-chart-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.teacher-chart-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.teacher-chart-heading-copy {
+  min-width: 0;
+}
+
+.teacher-chart-icon {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d7e4fb;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #f1f6ff, #e4edff);
+  color: #2f6fed;
+}
+
+.teacher-chart-icon-students {
+  border-color: #cceadd;
+  background: linear-gradient(145deg, #f0fbf6, #e1f5eb);
+  color: #1f8f5f;
+}
+
+.teacher-chart-icon svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.teacher-chart-count {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border: 1px solid #dce6f6;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 8px 10px;
 }
 
 .teacher-chart-title {
   font-size: 1.05rem;
 }
 
+.teacher-chart-subtitle {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
 .teacher-chart-bars {
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 
 .teacher-chart-row {
@@ -1207,6 +1280,15 @@
   align-items: center;
   gap: 10px;
   grid-template-columns: minmax(72px, auto) 1fr 44px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 6px 8px;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.teacher-chart-row:hover {
+  border-color: #e2ebf8;
+  background: rgba(255, 255, 255, 0.78);
 }
 
 .teacher-chart-label {
@@ -1225,27 +1307,36 @@
 .teacher-chart-bar-track {
   position: relative;
   overflow: hidden;
-  height: 12px;
+  height: 13px;
   border: 1px solid #d7e4fb;
   border-radius: 999px;
-  background: #eef4ff;
+  background: linear-gradient(180deg, #f2f6fd, #eaf1fc);
 }
 
 .teacher-chart-bar-fill {
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, #2f6fed 0%, #74a0ff 100%);
+  box-shadow: 0 0 10px rgba(47, 111, 237, 0.2);
 }
 
 .teacher-chart-bar-fill-alt {
   background: linear-gradient(90deg, #1f57c8 0%, #2f6fed 100%);
+  box-shadow: 0 0 10px rgba(31, 87, 200, 0.2);
 }
 
 .teacher-chart-value {
+  display: inline-flex;
+  min-width: 36px;
+  justify-content: center;
+  border: 1px solid #dce6f6;
+  border-radius: 9px;
+  background: #f7faff;
   text-align: right;
   font-size: 0.86rem;
   font-weight: 700;
   color: var(--text);
+  padding: 3px 7px;
 }
 
 .student-layout {
@@ -2294,16 +2385,17 @@
   }
 
   .teacher-chart-row {
-    grid-template-columns: 1fr;
-    gap: 6px;
+    grid-template-columns: minmax(68px, auto) minmax(0, 1fr) 36px;
+    gap: 8px;
   }
 
   .teacher-chart-value {
-    text-align: left;
+    min-width: 0;
+    text-align: center;
   }
 
   .teacher-chart-label-student {
-    max-width: none;
+    max-width: 100%;
   }
 
   .teacher-results-table {

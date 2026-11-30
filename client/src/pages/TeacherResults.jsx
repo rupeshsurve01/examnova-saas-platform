@@ -533,12 +533,30 @@ const TeacherResults = () => {
 
           <div className="teacher-chart-grid mt-6">
             <article className="teacher-chart-card">
-              <h3 className="section-title teacher-chart-title">
-                Score distribution
-              </h3>
-              <p className="section-subtitle">
-                Attempts grouped by score range.
-              </p>
+              <div className="teacher-chart-header">
+                <div className="teacher-chart-heading">
+                  <span
+                    className="teacher-chart-icon teacher-chart-icon-score"
+                    aria-hidden="true"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M4 19V5M4 19h16" />
+                      <path d="M8 16v-4m4 4V8m4 8v-6" />
+                    </svg>
+                  </span>
+                  <div className="teacher-chart-heading-copy">
+                    <h3 className="section-title teacher-chart-title">
+                      Score distribution
+                    </h3>
+                    <p className="teacher-chart-subtitle">
+                      Attempts grouped by score range.
+                    </p>
+                  </div>
+                </div>
+                <span className="teacher-chart-count">
+                  {filteredAttempts.length} attempts
+                </span>
+              </div>
 
               <div className="teacher-chart-bars mt-5">
                 {scoreDistribution.map((bucket) => {
@@ -562,12 +580,31 @@ const TeacherResults = () => {
             </article>
 
             <article className="teacher-chart-card">
-              <h3 className="section-title teacher-chart-title">
-                Attempts per student
-              </h3>
-              <p className="section-subtitle">
-                Top students by number of attempts.
-              </p>
+              <div className="teacher-chart-header">
+                <div className="teacher-chart-heading">
+                  <span
+                    className="teacher-chart-icon teacher-chart-icon-students"
+                    aria-hidden="true"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20" />
+                      <circle cx="10" cy="7.5" r="3.5" />
+                      <path d="M16 4.3a3.5 3.5 0 0 1 0 6.7M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35" />
+                    </svg>
+                  </span>
+                  <div className="teacher-chart-heading-copy">
+                    <h3 className="section-title teacher-chart-title">
+                      Attempts per student
+                    </h3>
+                    <p className="teacher-chart-subtitle">
+                      Top students by number of attempts.
+                    </p>
+                  </div>
+                </div>
+                <span className="teacher-chart-count">
+                  {attemptsPerStudentData.length} students
+                </span>
+              </div>
 
               {attemptsPerStudentData.length === 0 ? (
                 <div className="panel teacher-empty-state mt-5 p-5 text-center">
