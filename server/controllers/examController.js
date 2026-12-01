@@ -3,7 +3,7 @@ const Question = require("../models/Question");
 const Exam = require("../models/Exam");
 const User = require("../models/User");
 const StudentWorkspaceAccess = require("../models/StudentWorkspaceAccess");
-const { getIo } = require("../socket");
+const { getAuthorizedExam } = require("../services/examAuthorization");
 
 const generateWorkspaceCode = () =>
   `TCH-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
@@ -31,27 +31,6 @@ const ensureTeacherWorkspaceCode = async (teacher) => {
   }
 
   return teacher.workspaceCode;
-};
-
-const getAuthorizedExam = async (examId, user) => {
-  const exam = await Exam.findById(examId);
-
-  if (!exam) {
-    return { status: 404, body: { message: "Exam not found" } };
-  }
-
-  const isOrgAdmin = user?.role === "org_admin";
-  const isOwner =
-    exam.createdBy && exam.createdBy.toString() === user?._id?.toString();
-
-  if (!isOrgAdmin && !isOwner) {
-    return {
-      status: 403,
-      body: { message: "Unauthorized to modify this exam" },
-    };
-  }
-
-  return { exam };
 };
 
 const createExam = async (req, res) => {
@@ -321,98 +300,6 @@ const updateExamRetakeSettings = async (req, res) => {
     res.status(200).json({
       message: "Retake settings updated successfully",
       exam,
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server Error" });
-  }
-};
-
-const submitExam = async (req, res) => {
-  try {
-    const { examId } = req.params;
-    const { answers } = req.body;
-    const studentId = req.user._id;
-
-    if (!examId || !answers) {
-      return res.status(400).json({ message: "All fields required" });
-    }
-
-    const exam = await Exam.findById(examId);
-
-    if (!exam) {
-      return res.status(404).json({ message: "Exam not found" });
-    }
-
-    if (exam.isArchived) {
-      return res.status(403).json({ message: "Exam not available" });
-    }
-
-    if (!exam.isPublished) {
-      return res.status(403).json({ message: "Exam not available" });
-    }
-
-    const attempt = await Attempt.findOne({
-      examId,
-      studentId,
-      submittedAt: null,
-    }).sort({ attemptNumber: -1, createdAt: -1 });
-
-    if (!attempt) {
-      return res.status(404).json({ message: "Exam not started" });
-    }
-
-    const startTime = new Date(attempt.startedAt);
-    const now = new Date();
-
-    const elapsedMinutes = (now - startTime) / 60000;
-
-    if (elapsedMinutes > exam.duration) {
-      return res.status(403).json({
-        message: "Exam time exceeded",
-      });
-    }
-
-    const questions = await Question.find({ examId });
-
-    let score = 0;
-
-    answers.forEach((answer) => {
-      const question = questions.find(
-        (q) => q._id.toString() === answer.questionId,
-      );
-
-      if (question && question.correctAnswer === answer.selectedOption) {
-        score += question.marks;
-      }
-    });
-
-    attempt.answers = answers;
-    attempt.score = score;
-    attempt.submittedAt = new Date();
-
-    await attempt.save();
-    const student = await User.findById(studentId).select("name email");
-    const studentName =
-      student?.name || student?.email || `Student ${studentId.toString()}`;
-    const io = getIo();
-
-    if (io) {
-      io.to(`teacher:${exam.createdBy.toString()}`).emit("student-submitted-exam", {
-        examId: exam._id.toString(),
-        examTitle: exam.title,
-        studentId: studentId.toString(),
-        studentName,
-        attemptId: attempt._id.toString(),
-        attemptNumber: attempt.attemptNumber,
-        score,
-        submittedAt: attempt.submittedAt,
-      });
-    }
-
-    res.status(200).json({
-      message: "Exam submitted successfully",
-      score,
     });
   } catch (error) {
     console.error(error);
@@ -750,7 +637,6 @@ module.exports = {
   joinTeacherWorkspace,
   publishExam,
   updateExamRetakeSettings,
-  submitExam,
   getAvailableExams,
   getCreatedExam,
   getArchivedExams,

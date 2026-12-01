@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import API from "../services/api";
+import { createAnswerDraft } from "../services/answerDraft";
 import QuestionCard from "../components/QuestionCard";
 import ExamTimer from "../components/ExamTimer";
 import Logo from "../components/Logo";
@@ -8,148 +9,75 @@ import { useAuth } from "../context/AuthContext";
 
 function ExamPage() {
   const { examId } = useParams();
+  const { user } = useAuth();
+  return <ExamSession key={`${user.id}-${examId}`} examId={examId} studentId={user.id} />;
+}
+
+function ExamSession({ examId, studentId }) {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
-  const answerStorageKey =
-    user?.id && examId ? `exam-answers-${examId}-${user.id}` : null;
-
+  const draft = useRef(null);
   const [questions, setQuestions] = useState([]);
-  const [answers, setAnswers] = useState({});
   const [attempt, setAttempt] = useState(null);
-  const [examDuration, setExamDuration] = useState(null);
-  const [examTitle, setExamTitle] = useState("Online Exam");
-  const [loading, setLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [saveStatus, setSaveStatus] = useState("Idle");
-  const [lastSavedAt, setLastSavedAt] = useState(null);
-
-  const fetchExamData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [questionsResponse, attemptResponse] = await Promise.all([
-        API.get(`/exams/${examId}/questions`),
-        API.get(`/exams/${examId}/attempt`),
-      ]);
-
-      const fetchedAttempt = attemptResponse.data;
-      const durationInMinutes = Number(fetchedAttempt?.examId?.duration) || 0;
-      const startedAt = fetchedAttempt?.startedAt
-        ? new Date(fetchedAttempt.startedAt)
-        : null;
-      const endTime = startedAt
-        ? startedAt.getTime() + durationInMinutes * 60 * 1000
-        : null;
-
-      if (fetchedAttempt?.submittedAt) {
-        if (answerStorageKey) {
-          localStorage.removeItem(answerStorageKey);
-        }
-        navigate(`/result/${fetchedAttempt._id}`);
-        return;
-      }
-
-      if (endTime && endTime <= Date.now()) {
-        if (answerStorageKey) {
-          localStorage.removeItem(answerStorageKey);
-        }
-        alert("This exam attempt has already expired.");
-        navigate("/dashboard");
-        return;
-      }
-
-      setQuestions(questionsResponse.data.questions || []);
-      setAttempt(fetchedAttempt);
-      setExamDuration(durationInMinutes || null);
-      setExamTitle(fetchedAttempt?.examId?.title || "Online Exam");
-
-      if (answerStorageKey) {
-        try {
-          const savedAnswers = localStorage.getItem(answerStorageKey);
-
-          if (savedAnswers) {
-            setAnswers(JSON.parse(savedAnswers));
-          }
-        } catch (storageError) {
-          console.error("Unable to restore saved answers", storageError);
-          localStorage.removeItem(answerStorageKey);
-        }
-      }
-    } catch (err) {
-      alert(
-        err.response?.data?.message ||
-          "Unable to load your exam. Please try again.",
-      );
-      navigate("/dashboard");
-    } finally {
-      setLoading(false);
-    }
-  }, [answerStorageKey, examId, navigate]);
+  const [loadError, setLoadError] = useState("");
+  const [view, setView] = useState({ answers: {}, status: "", locked: true });
+  const { answers, status, savedAt, locked } = view;
+  const examDuration = attempt?.examId?.duration;
+  const examTitle = attempt?.examId?.title || "Online Exam";
+  const loading = !attempt;
+  const onTimeUp = useCallback(() => draft.current?.complete(true), []);
 
   useEffect(() => {
-    fetchExamData();
-  }, [fetchExamData]);
-
-  useEffect(() => {
-    if (loading || !answerStorageKey) {
-      return;
+    let active = true;
+    const controller = new AbortController();
+    const request = { signal: controller.signal, timeout: 8000 };
+    const base = `/exams/${examId}`;
+    const retry = () => draft.current?.retry();
+    const legacyKey = `exam-answers-${examId}-${studentId}`;
+    async function load() {
+      try {
+        const { data: current } = await API.get(`${base}/attempt`, request);
+        if (!active) return;
+        if (current.submittedAt) {
+          try {
+            localStorage.removeItem(`${legacyKey}-${current._id}`);
+            localStorage.removeItem(legacyKey);
+          } catch { /* Storage may be disabled. */ }
+          navigate(`/result/${current._id}`, { replace: true });
+          return;
+        }
+        const { data } = await API.get(`${base}/questions`, request);
+        if (!active) return;
+        const session = createAnswerDraft({
+          attempt: current, questions: data.questions, storage: localStorage, legacyKey,
+          save: async body => (await API.patch(`${base}/attempt/answers`, body, request)).data,
+          submit: async body => (await API.post(`${base}/submit`, body, request)).data,
+          onChange: setView,
+          onFinished: id => navigate(`/result/${id}`, { replace: true }),
+        });
+        draft.current = session;
+        setQuestions(data.questions);
+        setAttempt(current);
+        if (Date.now() >= new Date(current.startedAt).getTime() + current.examId.duration * 60000) {
+          void session.complete(true);
+        } else {
+          void session.retry();
+        }
+      } catch (error) {
+        if (active) setLoadError(error.response?.data?.message || "Unable to load your exam. Reconnect and try again.");
+      }
     }
-
-    setSaveStatus("Saving");
-    localStorage.setItem(answerStorageKey, JSON.stringify(answers));
-    setLastSavedAt(new Date());
-    setSaveStatus("Saved");
-  }, [answerStorageKey, answers, loading]);
-
-  const handleAnswer = (questionId, optionIndex) => {
-    setAnswers((currentAnswers) => ({
-      ...currentAnswers,
-      [questionId]: optionIndex,
-    }));
-  };
-
-  const submitExam = useCallback(async () => {
-    try {
-      if (isSubmitting) {
-        return;
-      }
-
-      if (!user?.id) {
-        alert("Please login again to submit the exam.");
-        logout();
-        navigate("/");
-        return;
-      }
-
-      setIsSubmitting(true);
-
-      const formattedAnswers = Object.keys(answers).map((questionId) => ({
-        questionId,
-        selectedOption: answers[questionId],
-      }));
-
-      await API.post(`/exams/${examId}/submit`, {
-        answers: formattedAnswers,
-      });
-
-      if (answerStorageKey) {
-        localStorage.removeItem(answerStorageKey);
-      }
-
-      navigate(`/result/${attempt?._id}`);
-    } catch (err) {
-      alert(err.response?.data?.message || "Failed to submit exam");
-      setIsSubmitting(false);
-    }
-  }, [
-    answerStorageKey,
-    answers,
-    attempt?._id,
-    examId,
-    isSubmitting,
-    logout,
-    navigate,
-    user?.id,
-  ]);
+    void load();
+    window.addEventListener("online", retry);
+    const timer = window.setInterval(retry, 5000);
+    return () => {
+      active = false;
+      draft.current?.dispose();
+      draft.current = null;
+      controller.abort();
+      window.removeEventListener("online", retry);
+      window.clearInterval(timer);
+    };
+  }, [examId, studentId, navigate]);
 
   return (
     <div className="app-shell">
@@ -172,7 +100,7 @@ function ExamPage() {
                 <ExamTimer
                   startedAt={attempt.startedAt}
                   duration={examDuration}
-                  onTimeUp={submitExam}
+                  onTimeUp={onTimeUp}
                 />
               ) : null}
             </div>
@@ -187,17 +115,11 @@ function ExamPage() {
               </p>
             </div>
 
-            <div className="exam-save-status">
-              <span
-                className={`exam-save-pill ${
-                  saveStatus === "Saved" ? "exam-save-pill-saved bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-50"
-                }`}
-              >
-                {saveStatus === "Saving" ? "Saving..." : "Answers auto-saved"}
-              </span>
-              {lastSavedAt ? (
+            <div className="exam-save-status" role="status" aria-live="polite">
+              {status && <span className="exam-save-pill">{status}</span>}
+              {savedAt ? (
                 <span className="exam-save-time">
-                  Last saved at {lastSavedAt.toLocaleTimeString()}
+                  Last received at {new Date(savedAt).toLocaleTimeString()}
                 </span>
               ) : null}
             </div>
@@ -223,23 +145,24 @@ function ExamPage() {
           <section className="p-6 pt-0">
             {loading ? (
               <div className="panel p-8 text-center">
-                <h2 className="section-title">Loading questions</h2>
+                <h2 className="section-title">{loadError ? "Unable to open exam" : "Loading questions"}</h2>
                 <p className="section-subtitle">
-                  Please wait while the exam questions are loaded.
+                  {loadError || "Please wait while the exam questions are loaded."}
                 </p>
+                {loadError && <button className="secondary-button mt-4" onClick={() => window.location.reload()}>Try again</button>}
               </div>
             ) : (
-              <div className="space-y-5">
+              <fieldset disabled={locked} className="space-y-5">
                 {questions.map((q, index) => (
                   <QuestionCard
                     key={q._id}
                     question={q}
                     index={index}
-                    handleAnswer={handleAnswer}
+                    handleAnswer={(id, option) => draft.current?.choose(id, option)}
                     selected={answers[q._id]}
                   />
                 ))}
-              </div>
+              </fieldset>
             )}
 
             <div className="submit-bar mt-6">
@@ -251,11 +174,11 @@ function ExamPage() {
               </div>
 
               <button
-                onClick={submitExam}
+                onClick={() => draft.current?.complete()}
                 className="primary-button"
-                disabled={loading || isSubmitting}
+                disabled={loading || locked}
               >
-                {isSubmitting ? "Submitting..." : "Submit Exam"}
+                Submit Exam
               </button>
             </div>
           </section>

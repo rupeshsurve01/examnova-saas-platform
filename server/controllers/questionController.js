@@ -2,6 +2,7 @@ const Question = require("../models/Question");
 const Exam = require("../models/Exam"); 
 const Attempt = require("../models/Attempt");
 const StudentWorkspaceAccess = require("../models/StudentWorkspaceAccess");
+const { canManageExam, getAuthorizedExam } = require("../services/examAuthorization");
 
 const addQuestions = async (req, res) => {
   try {
@@ -16,6 +17,11 @@ const addQuestions = async (req, res) => {
       !marks
     ) {
       return res.status(400).json({ message: "All fields are required" });
+    }
+
+    const authorization = await getAuthorizedExam(examId, req.user);
+    if (authorization.status) {
+      return res.status(authorization.status).json(authorization.body);
     }
 
     const question = await Question.create({
@@ -55,16 +61,8 @@ const getExamQuestions = async (req, res) => {
       return res.status(403).json({ message: "Exam not available" });
     }
 
-    if (isTeacherView) {
-      const isOrgAdmin = req.user?.role === "org_admin";
-      const isOwner =
-        exam.createdBy && exam.createdBy.toString() === req.user?._id?.toString();
-
-      if (!isOrgAdmin && !isOwner) {
-        return res
-          .status(403)
-          .json({ message: "Unauthorized to view this exam" });
-      }
+    if (isTeacherView && !canManageExam(exam, req.user)) {
+      return res.status(403).json({ message: "Unauthorized to view this exam" });
     }
 
     if (!exam.isPublished && !isTeacherView) {
@@ -123,11 +121,7 @@ const getAuthorizedQuestion = async (questionId, user) => {
     return { status: 404, body: { message: "Associated exam not found" } };
   }
 
-  const isOrgAdmin = user?.role === "org_admin";
-  const isOwner =
-    exam.createdBy && exam.createdBy.toString() === user?._id?.toString();
-
-  if (!isOrgAdmin && !isOwner) {
+  if (!canManageExam(exam, user)) {
     return {
       status: 403,
       body: { message: "Unauthorized to modify this question" },

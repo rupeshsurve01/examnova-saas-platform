@@ -36,6 +36,9 @@ const getStudentResult = async (req, res) => {
     if (req.user.role === "student" && !isStudentOwner) {
       return res.status(403).json({ message: "Unauthorized to view result" });
     }
+    if (!result.submittedAt) {
+      return res.status(409).json({ message: "Results are available after submission" });
+    }
 
     const exam = await Exam.findById(result.examId).select(
       "title examCode duration totalMarks",
@@ -357,10 +360,7 @@ const getStudentExamAttempt = async (req, res) => {
         .json({ message: "No attempt found for this exam" });
     }
 
-    const activeAttempt = attempts.find((attempt) => !attempt.submittedAt);
-    const latestAttempt = activeAttempt || attempts[0];
-
-    res.status(200).json(latestAttempt);
+    res.status(200).json(attempts[0]);
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Server Error" });

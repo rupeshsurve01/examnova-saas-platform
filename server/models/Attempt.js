@@ -29,6 +29,9 @@ const AttemptSchema = new mongoose.Schema(
       },
     ],
 
+    answerRevision: { type: Number, default: 0 },
+    answersSavedAt: Date,
+
     score: {
       type: Number,
       default: 0,
@@ -54,4 +57,5 @@ const AttemptSchema = new mongoose.Schema(
   },
 );
 
+AttemptSchema.index({ submittedAt: 1, startedAt: 1 });
 module.exports = mongoose.model("Attempt", AttemptSchema);

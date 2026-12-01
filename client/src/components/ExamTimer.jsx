@@ -25,27 +25,19 @@ function ExamTimer({ startedAt, duration, onTimeUp }) {
 
     return new Date(startedAt).getTime() + Number(duration) * 60 * 1000;
   }, [startedAt, duration]);
-  const calculateRemainingSeconds = () => {
-    if (!endTime) {
-      return 0;
-    }
-
-    return Math.max(0, Math.floor((endTime - Date.now()) / 1000));
-  };
-  const [remainingSeconds, setRemainingSeconds] = useState(
-    calculateRemainingSeconds(),
+  const [remainingSeconds, setRemainingSeconds] = useState(() =>
+    Math.max(0, Math.ceil((endTime - Date.now()) / 1000)),
   );
 
   useEffect(() => {
     timeoutTriggeredRef.current = false;
-    setRemainingSeconds(calculateRemainingSeconds());
 
     if (!endTime) {
       return undefined;
     }
 
     const tick = () => {
-      const nextRemaining = calculateRemainingSeconds();
+      const nextRemaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
       setRemainingSeconds(nextRemaining);
 
       if (nextRemaining <= 0 && !timeoutTriggeredRef.current) {

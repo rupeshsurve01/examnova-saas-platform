@@ -11,10 +11,10 @@ const {
   updateExam,
   updateExamRetakeSettings,
   getAvailableExams,
-  submitExam,
   getCreatedExam,
   getArchivedExams,
 } = require("../controllers/examController");
+const { saveAnswers, submitExam } = require("../controllers/answerController");
 
 const {
   addQuestions,
@@ -59,6 +59,7 @@ router.patch("/:examId/retake-settings", protect, authorize("teacher", "org_admi
 router.delete("/:examId", protect, authorize("teacher", "org_admin"), deleteExam);
 router.post("/:examId/start", protect, authorize("student"), startExam);
 router.post("/:examId/submit", protect, authorize("student"), submitExam);
+router.patch("/:examId/attempt/answers", protect, authorize("student"), saveAnswers);
 
 // ---------- QUESTIONS ----------
 router.post("/:examId/questions", protect, authorize("teacher", "org_admin"), addQuestions);

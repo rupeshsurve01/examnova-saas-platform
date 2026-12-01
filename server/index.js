@@ -7,13 +7,23 @@ const examRoutes = require("./routes/examRoutes")
 const attemptRoutes = require("./routes/attemptRoutes")
 const orgRoutes = require("./routes/organizationRoutes");
 const { setIo } = require("./socket");
+const { finishExpiredAttempts } = require("./services/attemptAnswers");
 
 const http = require("http");
 const { Server } = require("socket.io");
 
 
 dotenv.config();
-connectDB()
+async function checkExpiredAttempts() {
+  try {
+    await finishExpiredAttempts();
+  } catch (error) {
+    console.error("Unable to finalize expired attempts:", error.message);
+  } finally {
+    setTimeout(checkExpiredAttempts, 15_000).unref();
+  }
+}
+connectDB().then(checkExpiredAttempts);
 
 const app = express();
 const server = http.createServer(app);

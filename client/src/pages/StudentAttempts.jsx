@@ -352,7 +352,7 @@ const StudentAttempts = () => {
 
                   navigate(`/result/${attempt._id}`);
                 }}
-                disabled={!attempt._id}
+                disabled={!attempt._id || !attempt.submittedAt}
               >
                 View Result
               </button>

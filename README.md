@@ -111,7 +111,7 @@ This makes the app suitable for a SaaS-style resume project because it demonstra
 | Exam access | See only joined-workspace exams |
 | Attempt flow | Start/resume exams |
 | Timer | Countdown, low-time warning, auto-submit |
-| Auto-save | Temporary local answer auto-save |
+| Auto-save | ExamNova confirms received answers and keeps pending changes on the device for retry |
 | Results | Score summary and answer-by-answer review |
 | History | Search, sort, filter attempt history |
 | Export | Print/export result page |
@@ -129,8 +129,8 @@ Teacher registers
   -> Student registers
   -> Student joins teacher workspace using code
   -> Student starts exam
-  -> Timer runs and answers auto-save locally
-  -> Student submits
+  -> ExamNova saves answers during the attempt and confirms receipt
+  -> Student submits, or ExamNova grades received answers when time runs out
   -> Student reviews detailed result
   -> Teacher reviews analytics
 ```
@@ -343,7 +343,6 @@ Use this flow for recruiters, interviews, and project demos:
 - 📦 Archived exams restore page
 - 🔎 Teacher dashboard search and filters
 - 🪟 Custom modals instead of browser alerts/confirms
-- 💾 Backend partial answer auto-save
 - 📊 Charts for teacher analytics
 - 🏢 Stronger admin/org management if expanding beyond teacher-owned workspaces
 
