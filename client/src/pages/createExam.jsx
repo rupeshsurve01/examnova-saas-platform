@@ -26,6 +26,7 @@ function CreateExam() {
     ...createInitialForm(),
     examCode: generateExamCode(),
   }));
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -56,6 +57,7 @@ function CreateExam() {
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
 
+    setFieldErrors(current => ({ ...current, [name]: "" }));
     setFormData((current) => ({
       ...current,
       [name]: type === "checkbox" ? checked : value,
@@ -64,6 +66,7 @@ function CreateExam() {
   };
 
   const handleReset = () => {
+    setFieldErrors({});
     setFormData({
       ...createInitialForm(),
       examCode: generateExamCode(),
@@ -120,6 +123,7 @@ function CreateExam() {
         return;
       }
 
+      if (message === "Exam code already exists") setFieldErrors({ examCode: message });
       setErrorMessage(message || "Unable to create this exam.");
     } finally {
       setSubmitting(false);
@@ -130,8 +134,8 @@ function CreateExam() {
     <div className="teacher-page-shell">
       <section className="page-header teacher-hero">
         <div>
-          <span className="teacher-kicker">Assessment Setup</span>
-          <h1 className="page-title">Create a new exam shell</h1>
+          <span className="teacher-kicker">Step 1 of 3 · Exam details</span>
+          <h1 className="page-title">Create exam</h1>
           <p className="page-subtitle">
             Define the exam details here, then continue to the question
             builder to add the full paper and publish it for students.
@@ -185,14 +189,17 @@ function CreateExam() {
             </div>
           ) : null}
 
-          <form onSubmit={handleSubmit} className="form-grid mt-6">
+          <form onInvalid={event => {
+            const { name, validationMessage } = event.target;
+            setFieldErrors(current => ({ ...current, [name]: validationMessage }));
+          }} onSubmit={handleSubmit} className="form-grid mt-6">
             <div>
               <label htmlFor="title" className="field-label">
                 Exam Title
               </label>
               <input
                 id="title"
-                name="title"
+                name="title" required aria-invalid={Boolean(fieldErrors.title)} aria-describedby={fieldErrors.title ? "title-error" : undefined}
                 type="text"
                 className="form-input"
                 placeholder="Midterm Mathematics Assessment"
@@ -200,6 +207,7 @@ function CreateExam() {
                 onChange={handleChange}
                 disabled={submitting}
               />
+                {fieldErrors.title && <small className="field-error" id="title-error">{fieldErrors.title}</small>}
             </div>
 
             <div>
@@ -208,7 +216,7 @@ function CreateExam() {
               </label>
               <textarea
                 id="description"
-                name="description"
+                name="description" required aria-invalid={Boolean(fieldErrors.description)} aria-describedby={fieldErrors.description ? "description-error" : undefined}
                 rows="5"
                 className="form-input resize-y"
                 placeholder="Summarize the scope, audience, or instructions for this exam"
@@ -216,6 +224,7 @@ function CreateExam() {
                 onChange={handleChange}
                 disabled={submitting}
               />
+                {fieldErrors.description && <small className="field-error" id="description-error">{fieldErrors.description}</small>}
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -225,7 +234,7 @@ function CreateExam() {
                 </label>
                 <input
                   id="duration"
-                  name="duration"
+                  name="duration" required aria-invalid={Boolean(fieldErrors.duration)} aria-describedby={fieldErrors.duration ? "duration-error" : undefined}
                   type="number"
                   min="1"
                   className="form-input"
@@ -234,6 +243,7 @@ function CreateExam() {
                   onChange={handleChange}
                   disabled={submitting}
                 />
+                {fieldErrors.duration && <small className="field-error" id="duration-error">{fieldErrors.duration}</small>}
               </div>
 
               <div>
@@ -242,7 +252,7 @@ function CreateExam() {
                 </label>
                 <input
                   id="totalMarks"
-                  name="totalMarks"
+                  name="totalMarks" required aria-invalid={Boolean(fieldErrors.totalMarks)} aria-describedby={fieldErrors.totalMarks ? "totalMarks-error" : undefined}
                   type="number"
                   min="1"
                   className="form-input"
@@ -251,6 +261,7 @@ function CreateExam() {
                   onChange={handleChange}
                   disabled={submitting}
                 />
+                {fieldErrors.totalMarks && <small className="field-error" id="totalMarks-error">{fieldErrors.totalMarks}</small>}
               </div>
             </div>
 
@@ -284,7 +295,7 @@ function CreateExam() {
                 </label>
                 <input
                   id="maxAttempts"
-                  name="maxAttempts"
+                  name="maxAttempts" required aria-invalid={Boolean(fieldErrors.maxAttempts)} aria-describedby={fieldErrors.maxAttempts ? "maxAttempts-error" : undefined}
                   type="number"
                   min="1"
                   className="form-input"
@@ -292,6 +303,7 @@ function CreateExam() {
                   onChange={handleChange}
                   disabled={submitting || !formData.allowRetakes}
                 />
+                {fieldErrors.maxAttempts && <small className="field-error" id="maxAttempts-error">{fieldErrors.maxAttempts}</small>}
               </div>
             </div>
 
@@ -302,7 +314,7 @@ function CreateExam() {
               <div className="flex flex-col gap-3 md:flex-row">
                 <input
                   id="examCode"
-                  name="examCode"
+                  name="examCode" required aria-invalid={Boolean(fieldErrors.examCode)} aria-describedby={fieldErrors.examCode ? "examCode-error" : undefined}
                   type="text"
                   className="form-input"
                   placeholder="EXAM-AB12"
@@ -310,6 +322,7 @@ function CreateExam() {
                   onChange={handleChange}
                   disabled={submitting}
                 />
+                {fieldErrors.examCode && <small className="field-error" id="examCode-error">{fieldErrors.examCode}</small>}
                 <button
                   type="button"
                   onClick={() =>
@@ -332,7 +345,7 @@ function CreateExam() {
                 className="primary-button"
                 disabled={submitting}
               >
-                {submitting ? "Creating Exam..." : "Create Exam"}
+                {submitting ? "Saving draft…" : "Save draft and add questions"}
               </button>
               <button
                 type="button"
@@ -347,48 +360,6 @@ function CreateExam() {
         </div>
 
         <div className="space-y-6">
-          <div className="panel p-6">
-            <h2 className="section-title">What happens next</h2>
-            <p className="section-subtitle mt-2">
-              After this step, we route directly into question authoring so
-              you can finish the exam without losing momentum.
-            </p>
-
-            <div className="mt-5 grid gap-4">
-              <div className="rounded-2xl border border-[#cbdcf8] bg-[#f8fbff] p-5">
-                <p className="stat-label">Step 1</p>
-                <p className="mt-2 text-lg font-semibold text-[var(--text)]">
-                  Create draft exam
-                </p>
-                <p className="section-subtitle">
-                  Save the title, timing, marks, and code for the assessment.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-[#cbdcf8] bg-[#f8fbff] p-5">
-                <p className="stat-label">Step 2</p>
-                <p className="mt-2 text-lg font-semibold text-[var(--text)]">
-                  Add questions
-                </p>
-                <p className="section-subtitle">
-                  Build the question bank, set correct answers, and review the
-                  exam content.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-[#cbdcf8] bg-[#f8fbff] p-5">
-                <p className="stat-label">Step 3</p>
-                <p className="mt-2 text-lg font-semibold text-[var(--text)]">
-                  Publish when ready
-                </p>
-                <p className="section-subtitle">
-                  Make the assessment available to students only after final
-                  review.
-                </p>
-              </div>
-            </div>
-          </div>
-
           <div className="panel p-6">
             <h2 className="section-title">Draft preview</h2>
             <p className="section-subtitle mt-2">

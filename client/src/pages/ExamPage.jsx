@@ -52,7 +52,7 @@ function ExamSession({ examId, studentId }) {
           save: async body => (await API.patch(`${base}/attempt/answers`, body, request)).data,
           submit: async body => (await API.post(`${base}/submit`, body, request)).data,
           onChange: setView,
-          onFinished: id => navigate(`/result/${id}`, { replace: true }),
+          onFinished: id => navigate(`/result/${id}`, { replace: true, state: { submitted: true } }),
         });
         draft.current = session;
         setQuestions(data.questions);
@@ -82,7 +82,7 @@ function ExamSession({ examId, studentId }) {
   return (
     <div className="app-shell">
       <div className="mx-auto max-w-5xl">
-        <div className="container-card overflow-hidden">
+        <div className="container-card exam-paper">
           <header className="topbar exam-topbar">
             <div>
               <Logo to="/dashboard" size="small" />
@@ -152,7 +152,20 @@ function ExamSession({ examId, studentId }) {
                 {loadError && <button className="secondary-button mt-4" onClick={() => window.location.reload()}>Try again</button>}
               </div>
             ) : (
-              <fieldset disabled={locked} className="space-y-5">
+              <>
+                <nav aria-label="Jump to question" className="question-index">
+                  <strong>{questions.length - Object.keys(answers).length} unanswered</strong>
+                  {questions.map((question, index) => {
+                    const answered = answers[question._id] !== undefined;
+                    return (
+                      <a key={question._id} href={`#question-${question._id}`}
+                        aria-label={`Question ${index + 1}, ${answered ? "answered" : "unanswered"}`}>
+                        {index + 1}{answered && " ✓"}
+                      </a>
+                    );
+                  })}
+                </nav>
+                <fieldset disabled={locked} className="space-y-5">
                 {questions.map((q, index) => (
                   <QuestionCard
                     key={q._id}
@@ -162,7 +175,8 @@ function ExamSession({ examId, studentId }) {
                     selected={answers[q._id]}
                   />
                 ))}
-              </fieldset>
+                </fieldset>
+              </>
             )}
 
             <div className="submit-bar mt-6">

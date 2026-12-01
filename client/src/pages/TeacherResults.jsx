@@ -191,6 +191,7 @@ const TeacherResults = () => {
         analytics[studentId] = {
           studentId,
           studentName,
+          email: attempt.studentId?.email || "",
           totalAttempts: 0,
           submittedAttempts: 0,
           bestScore: 0,
@@ -237,7 +238,7 @@ const TeacherResults = () => {
   const filteredStudentAnalytics = studentAnalytics
     .filter((student) =>
       normalizedSearchQuery
-        ? student.studentName.toLowerCase().includes(normalizedSearchQuery)
+        ? [student.studentName, student.email].some(value => value.toLowerCase().includes(normalizedSearchQuery))
         : true,
     )
     .sort((first, second) => {
@@ -273,7 +274,7 @@ const TeacherResults = () => {
   const filteredAttempts = attempts.filter((attempt) => {
     const studentName = attempt.studentId?.name?.toLowerCase() || "";
     const matchesSearch = normalizedSearchQuery
-      ? studentName.includes(normalizedSearchQuery)
+      ? [studentName, attempt.studentId?.email?.toLowerCase() || ""].some(value => value.includes(normalizedSearchQuery))
       : true;
 
     if (!matchesSearch) {
@@ -388,15 +389,15 @@ const TeacherResults = () => {
           <button
             type="button"
             className="secondary-button teacher-results-action-button"
-           
+ 
             onClick={() => fetchResults(true)}
             disabled={refreshingResults}
           >
             {refreshingResults ? "Refreshing..." : "Refresh Results"}
           </button>
 
-          <button  style={{ margin: "10px" }} ></button>
-          
+
+
           {/* <button
             type="button"
             className="primary-button teacher-results-action-button"
@@ -410,7 +411,7 @@ const TeacherResults = () => {
             className="secondary-button teacher-results-action-button"
             onClick={handlePrintResults}
           >
-            Print / Export Results
+            Print results
           </button>
         </div>
 
@@ -475,7 +476,7 @@ const TeacherResults = () => {
                 id="teacher-results-search"
                 type="text"
                 className="form-input"
-                placeholder="Search by student name"
+                placeholder="Search by name or email"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
               />

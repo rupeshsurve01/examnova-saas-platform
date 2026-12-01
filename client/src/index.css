@@ -2930,3 +2930,28 @@
     content: "";
   }
 }
+
+:where(button,a,input,select,textarea):focus-visible { outline: 3px solid #1554ac; outline-offset: 3px; }
+.publish-review { margin:auto; width:min(29rem,94vw); padding:1.5rem; border:1px solid var(--border); border-radius:1rem; color:var(--text); background:white; }
+.publish-review > * + * { margin-top:1rem; }
+.publish-review::backdrop { background:#12263699; }
+.exam-paper { overflow:visible; }
+.exam-paper .exam-topbar { position:sticky; top:0; z-index:5; background:white; box-shadow:0 1px 4px #10213b22; }
+.question-index { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin:1rem 0; }
+.question-index strong { flex-basis:100%; }
+.question-index a { display:grid; place-items:center; min-width:2.75rem; min-height:2.75rem; border:1px solid #8094ae; border-radius:.5rem; color:#173966; }
+.question-shell { scroll-margin-top:12rem; }
+.submission-receipt { color:#075435; font-weight:700; }
+@media(max-width:640px) {
+ .exam-paper .exam-topbar { padding:.5rem .75rem; }
+ .exam-paper .exam-topbar > div:first-child { display:none; }
+ .exam-paper .exam-topbar-status { width:100%; display:flex; flex-direction:row; justify-content:space-between; align-items:center; }
+ .exam-paper .option-card { min-height:44px; }
+}
+@media print {
+ @page { size:A4; margin:14mm; }
+ .result-review-card, tr { break-inside:avoid; }
+ thead { display:table-header-group; }
+ .result-review-card { box-shadow:none; border:1px solid #777; }
+}
+.field-error { display:block; color:#9c2318; margin-top:.35rem; }

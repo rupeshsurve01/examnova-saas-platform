@@ -120,7 +120,7 @@ function ArchivedExams() {
               <article key={exam._id} className="exam-card teacher-exam-card">
                 <div className="teacher-card-top">
                   <div>
-                    <h2 className="section-title">{exam.title}</h2>
+                    <span className="stat-label">Archived</span><h2 className="section-title">{exam.title}</h2>
                     <p className="section-subtitle">
                       {exam.description || "No description available."}
                     </p>

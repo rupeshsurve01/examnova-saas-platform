@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useLocation, useParams, Link } from "react-router-dom";
 import API from "../services/api";
 
 const optionLabels = ["A", "B", "C", "D", "E", "F"];
 
 function ResultPage() {
+  const { state } = useLocation();
   const { attemptId } = useParams();
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -79,7 +80,8 @@ function ResultPage() {
     <div className="student-page-shell">
       <section className="page-header student-hero">
         <div>
-          <span className="student-kicker">Result Center</span>
+          <span className="student-kicker">Marks sheet</span>
+          {state?.submitted && <p role="status" className="submission-receipt">Submission received by ExamNova</p>}
           <h1 className="page-title">{result.examTitle || "Result Summary"}</h1>
           <p className="page-subtitle">
             Review your score, exam details, and every answer from attempt #
@@ -90,7 +92,7 @@ function ResultPage() {
         <div className="stats-grid">
           <div className="stat-box student-stat-box">
             <p className="stat-label">Your Score</p>
-            <div className="result-score mt-3 text-4xl font-bold text-blue-600">{result.score}</div>
+            <div className="result-score mt-3 text-4xl font-bold text-blue-600">{result.score} <small>/ {result.totalMarks}</small></div>
           </div>
           <div className="stat-box student-stat-box">
             <p className="stat-label">Exam Code</p>
@@ -160,7 +162,7 @@ function ResultPage() {
                 className="result-action-button result-action-button-secondary"
                 onClick={handlePrint}
               >
-                Print Result
+                Print marks sheet
               </button>
             </div>
           </div>

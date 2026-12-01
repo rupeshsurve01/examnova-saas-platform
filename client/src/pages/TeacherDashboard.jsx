@@ -307,8 +307,8 @@ const TeacherDashboard = () => {
     <div className="teacher-page-shell">
       <section className="page-header teacher-hero">
         <div>
-          <span className="teacher-kicker">Control Center</span>
-          <h1 className="page-title">Manage the exams your students will see</h1>
+          <span className="teacher-kicker">Exam management</span>
+          <h1 className="page-title">Teacher dashboard</h1>
           <p className="page-subtitle">
             Review the exams you have created, jump into question authoring,
             and keep your assessment pipeline ready for publication.
@@ -316,10 +316,11 @@ const TeacherDashboard = () => {
         </div>
 
         <div className="teacher-hero-actions">
+          {exams.length > 0 && <label className="field-label">View results<select className="form-input" value="" onChange={e => handleViewResults(e.target.value)}><option value="" disabled>Choose an exam</option>{exams.map(exam => <option key={exam._id} value={exam._id}>{exam.title} · {exam.examCode}</option>)}</select></label>}
           <button onClick={handleCreateExam} className="primary-button">
-            Create New Exam
+            Create Exam
           </button>
-          <div className="teacher-badge-card border-l-4 border-blue-600 bg-white shadow-sm transition-all hover:shadow-md">
+          {user?.role === "teacher" && <div className="teacher-badge-card border-l-4 border-blue-600 bg-white shadow-sm transition-all hover:shadow-md">
             <p className="stat-label">Workspace Code</p>
             <p className="teacher-badge-value font-mono tracking-tighter text-blue-700">
               {workspaceCode || "Generating..."}
@@ -333,9 +334,9 @@ const TeacherDashboard = () => {
               onClick={handleCopyWorkspaceCode}
               disabled={!workspaceCode}
             >
-              Copy Code
+              Share workspace code · Copy
             </button>
-          </div>
+          </div>}
         </div>
 
         <div className="stats-grid">
@@ -642,7 +643,7 @@ const TeacherDashboard = () => {
                 <div className="teacher-card-menu-wrap">
                   <button
                     type="button"
-                    className="teacher-card-menu-trigger"
+                    className="teacher-card-menu-trigger" aria-expanded={openActionsExamId === exam._id} aria-label={`More actions for ${exam.title}`}
                     onClick={() =>
                       setOpenActionsExamId((current) =>
                         current === exam._id ? null : exam._id,

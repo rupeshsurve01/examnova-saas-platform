@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import API from "../services/api";
 import { useAuth } from "../context/AuthContext";
@@ -26,6 +26,7 @@ function AddQuestions() {
   const [loadingExams, setLoadingExams] = useState(true);
   const [loadingQuestions, setLoadingQuestions] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const review = useRef(null);
   const [publishing, setPublishing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -72,11 +73,12 @@ function AddQuestions() {
     const hasSelectedExam = exams.some((exam) => exam._id === selectedExamId);
 
     if (!selectedExamId || !hasSelectedExam) {
-      setSelectedExamId(location.state?.examId || exams[0]._id);
+      setSelectedExamId(exams[0]._id);
     }
   }, [exams, location.state?.examId, selectedExamId]);
 
   useEffect(() => {
+    let current = true;
     const fetchQuestions = async () => {
       if (!selectedExamId) {
         setQuestions([]);
@@ -87,21 +89,25 @@ function AddQuestions() {
         setLoadingQuestions(true);
         setErrorMessage("");
         const response = await API.get(`/exams/${selectedExamId}/questions`);
+        if (!current) return;
         setQuestions(response.data.questions || []);
       } catch (error) {
         const message = error.response?.data?.message;
 
+        if (!current) return;
+        setQuestions([]);
         if (message === "No questions found for this exam") {
           setQuestions([]);
         } else {
           setErrorMessage(message || "Unable to load questions for this exam.");
         }
       } finally {
-        setLoadingQuestions(false);
+        if (current) setLoadingQuestions(false);
       }
     };
 
     fetchQuestions();
+    return () => { current = false; };
   }, [selectedExamId]);
 
   const selectedExam = useMemo(
@@ -145,7 +151,7 @@ function AddQuestions() {
 
     const trimmedQuestion = formData.questionText.trim();
     const trimmedOptions = formData.options.map((option) => option.trim());
-    const emptyOption = trimmedOptions.find((option) => !option);
+    const emptyOption = trimmedOptions.some((option) => !option);
     const marks = Number(formData.marks);
 
     if (!trimmedQuestion) {
@@ -272,10 +278,19 @@ function AddQuestions() {
 
   return (
     <div className="teacher-page-shell">
+      <dialog ref={review} className="publish-review" aria-labelledby="review-title">
+        <p className="stat-label">Step 3 of 3</p><h2 id="review-title" className="section-title">Review and publish</h2>
+        <h3>{selectedExam?.title}</h3>
+        <dl>{[["Questions", questions.length], ["Duration", (selectedExam?.duration || 0) + " minutes"], ["Question marks", totalQuestionMarks], ["Exam total", selectedExam?.totalMarks]].map(([label, value]) => <div className="meta-row" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        {!questions.length ? <p>Add at least one question before publishing.</p> : totalQuestionMarks !== selectedExam?.totalMarks && <p>Question marks differ from the exam total. Check the allocation before publishing.</p>}
+        {formData.questionText.trim() && <p>Your unsaved question is excluded from this paper.</p>}
+        <div className="flex flex-wrap gap-3"><button className="secondary-button" onClick={() => review.current.close()}>Back to questions</button>
+        <button className="primary-button" disabled={!questions.length || publishing} onClick={() => { review.current.close(); handlePublish(); }}>Publish exam</button></div>
+      </dialog>
       <section className="page-header teacher-hero">
         <div>
           <span className="teacher-kicker">Question Studio</span>
-          <h1 className="page-title">Build the question set for your exam</h1>
+          <h1 className="page-title">Step 2 · Add questions</h1>
           <p className="page-subtitle">
             Add one question at a time, review the answer key, and publish
             when the paper is ready for students.
@@ -343,18 +358,18 @@ function AddQuestions() {
 
               {exams.length > 0 && (
                 <button
-                  onClick={handlePublish}
+                  onClick={() => review.current.showModal()}
                   type="button"
                   className="primary-button"
                   disabled={
-                    publishing || !selectedExamId || selectedExam?.isPublished
+                    loadingQuestions || submitting || publishing || !selectedExamId || selectedExam?.isPublished
                   }
                 >
                   {publishing
                     ? "Publishing..."
                     : selectedExam?.isPublished
                       ? "Published"
-                      : "Publish Exam"}
+                      : "Review and publish"}
                 </button>
               )}
             </div>
@@ -385,11 +400,14 @@ function AddQuestions() {
                     Select Exam
                   </label>
                   <select
-                    id="exam-select"
+                    id="exam-select" disabled={submitting || publishing}
                     className="form-input"
                     value={selectedExamId}
                     onChange={(event) => {
                       setSelectedExamId(event.target.value);
+                      setFormData(createEmptyForm());
+                      setEditingQuestionId(null);
+                      setQuestions([]);
                       setSuccessMessage("");
                       setErrorMessage("");
                     }}
@@ -459,7 +477,7 @@ function AddQuestions() {
                 </label>
                 <textarea
                   id="questionText"
-                  name="questionText"
+                  name="questionText" required
                   rows="5"
                   className="form-input resize-y"
                   placeholder="Write the full question prompt here"
@@ -479,7 +497,7 @@ function AddQuestions() {
                       Option {optionLabels[index]}
                     </label>
                     <input
-                      id={`option-${optionLabels[index]}`}
+                      id={`option-${optionLabels[index]}`} required
                       type="text"
                       className="form-input"
                       placeholder={`Enter option ${optionLabels[index]}`}
@@ -520,7 +538,7 @@ function AddQuestions() {
                   </label>
                   <input
                     id="marks"
-                    name="marks"
+                    name="marks" required
                     type="number"
                     min="1"
                     className="form-input"

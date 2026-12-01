@@ -1,6 +1,6 @@
 function QuestionCard({ question, index, handleAnswer, selected }) {
   return (
-    <div className="question-shell">
+    <div className="question-shell" tabIndex={-1} id={`question-${question._id}`}>
       <p className="question-number">Question {index + 1}</p>
       <h3 className="section-title mt-2 text-[1.2rem]">{question.questionText}</h3>
 
