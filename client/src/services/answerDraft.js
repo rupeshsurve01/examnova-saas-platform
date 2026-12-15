@@ -109,7 +109,8 @@ export function createAnswerDraft({ attempt, questions, storage, legacyKey, save
       // revision and closes the attempt atomically. A late draft cannot reopen it.
       for (;;) {
         try {
-          await submit(timedOut ? { attemptId: attempt._id } : payload());
+          // The server enforces the deadline even when the browser clock is ahead.
+          await submit(payload());
           if (active) finished();
           return;
         } catch (error) {

@@ -13,26 +13,26 @@ const StudentAttempts = () => {
   const [filterBy, setFilterBy] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const fetchAttempts = async () => {
-    if (!user?.id) {
-      setErrorMessage("Please log in again to view your attempts.");
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const response = await API.get(`/student/${user.id}/attempts`);
-      setAttempts(response.data || []);
-    } catch (err) {
-      setErrorMessage(
-        err.response?.data?.message || "Failed to fetch attempts.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchAttempts = async () => {
+      if (!user?.id) {
+        setErrorMessage("Please log in again to view your attempts.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const response = await API.get(`/student/${user.id}/attempts`);
+        setAttempts(response.data || []);
+      } catch (err) {
+        setErrorMessage(
+          err.response?.data?.message || "Failed to fetch attempts.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchAttempts();
   }, [user?.id]);
 
@@ -192,7 +192,7 @@ const StudentAttempts = () => {
 
         <div className="stats-grid">
           <div className="stat-box student-stat-box">
-            <p className="stat-label">Attempted Exams</p>
+            <p className="stat-label">Total attempts</p>
             <p className="stat-value">{attempts.length}</p>
           </div>
           <div className="stat-box student-stat-box">
@@ -217,7 +217,7 @@ const StudentAttempts = () => {
       <section className="student-page-section">
         <div className="panel student-attempt-toolbar">
           <div>
-            <h2 className="section-title">History Controls</h2>
+            <h2 className="section-title">Exam history</h2>
             <p className="section-subtitle">
               Showing {visibleAttempts.length} of {attempts.length} attempts.
             </p>

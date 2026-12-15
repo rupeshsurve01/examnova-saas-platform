@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import ConfirmAction from "../components/ConfirmAction";
+import Icon from "../components/Icon";
+import { useCallback, useEffect, useState } from "react";
 import API from "../services/api";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -6,10 +8,17 @@ import { useAuth } from "../context/AuthContext";
 function StudentDashboard() {
   const [exams, setExams] = useState([]);
   const DEMO_WORKSPACE_CODE = "TCH-KYFVD";
-  const [workspaceCode, setWorkspaceCode] = useState(DEMO_WORKSPACE_CODE);
+  const [workspaceCode, setWorkspaceCode] = useState("");
   const [joiningWorkspace, setJoiningWorkspace] = useState(false);
   const [workspaceMessage, setWorkspaceMessage] = useState("");
   const [workspaceError, setWorkspaceError] = useState("");
+  const [startingId, setStartingId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [query, setQuery] = useState("");
+  const visibleExams = exams.filter(exam =>
+    [exam.title, exam.examCode].some(value => value?.toLowerCase().includes(query.trim().toLowerCase()))
+  );
   const navigate = useNavigate();
   const { user, logout } = useAuth();
 
@@ -34,6 +43,8 @@ function StudentDashboard() {
   };
 
   const startExam = async (examId) => {
+    if (startingId) return;
+    setStartingId(examId);
     try {
       if (!user?.id) {
         alert("Please login again to start the exam.");
@@ -62,10 +73,14 @@ function StudentDashboard() {
         return;
       }
       alert(message);
+    } finally {
+      setStartingId(null);
     }
   };
 
-  const fetchExams = async () => {
+  const fetchExams = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const res = await API.get("/exams");
       setExams(res.data);
@@ -78,9 +93,11 @@ function StudentDashboard() {
         return;
       }
 
-      console.error(error);
+      setLoadError(true);
+    } finally {
+      setLoading(false);
     }
-  };
+  }, [logout, navigate]);
 
   const handleJoinWorkspace = async (event) => {
     event.preventDefault();
@@ -102,6 +119,7 @@ function StudentDashboard() {
       });
 
       setWorkspaceCode("");
+      setQuery("");
       setWorkspaceMessage(
         `Joined ${response.data.teacher?.name || "teacher"}'s workspace.`,
       );
@@ -125,111 +143,95 @@ function StudentDashboard() {
 
   useEffect(() => {
     fetchExams();
-  }, []);
+  }, [fetchExams]);
 
   return (
     <div className="student-page-shell">
-      <section className="page-header student-hero">
+      <header className="workspace-title">
         <div>
-          <span className="student-kicker">Exam Center</span>
-          <h1 className="page-title">Available Exams</h1>
-          <p className="page-subtitle">
-            Join your teacher's workspace with the code they shared, then start
-            exams from that private exam space.
-          </p>
+          <h1 className="page-title">Welcome, {user?.name?.trim().split(/\s+/)[0] || "student"}!</h1>
+          <p className="page-subtitle">Start a new exam or pick up where you left off.</p>
         </div>
-
-        <div className="stats-grid">
-          <div className="stat-box student-stat-box">
-            <p className="stat-label">Workspace Exams</p>
-            <p className="stat-value">{exams.length}</p>
-          </div>
-          <div className="stat-box student-stat-box">
-            <p className="stat-label">Candidate</p>
-            <p className="stat-value">{user?.role || "Student"}</p>
-          </div>
-          <div className="stat-box student-stat-box">
-            <p className="stat-label">Portal Status</p>
-            <p className="stat-value">Ready</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="student-page-section">
-        <div className="panel border-2 border-blue-50 p-6 shadow-sm">
+        <button className="secondary-button with-icon" onClick={() => navigate("/attempts")}>
+          <Icon name="history" size={18} /> View attempts
+        </button>
+      </header>
+      <section className="join-panel">
+        <div className="join-row">
           <div>
-            <h2 className="section-title">Join teacher workspace</h2>
-            <p className="section-subtitle">
-              Enter the workspace code your teacher shared to unlock their
-              published exams.
-            </p>
+            <h2 className="section-title">Join a workspace</h2>
+            <p>Enter your teacher’s code to access their exams.</p>
           </div>
-
-          <form
-            onSubmit={handleJoinWorkspace}
-            className="mt-5 grid gap-3 md:grid-cols-[1fr_auto]"
-          >
-            <div className="student-workspace-code-input-wrap">
-              <input
-                type="text"
-                className="form-input font-mono focus:ring-2 focus:ring-blue-500"
-                placeholder="Example: TCH-AB12C"
-                value={workspaceCode}
-                onChange={(event) => {
-                  setWorkspaceCode(event.target.value.toUpperCase());
-                  setWorkspaceError("");
-                  setWorkspaceMessage("");
-                }}
-                disabled={joiningWorkspace}
-              />
-              <p className="workspace-helper">
-                Use this default demo workspace code:{" "}
-                <span
-                  className={
-                    workspaceCode === DEMO_WORKSPACE_CODE
-                      ? "workspace-helper-code"
-                      : "workspace-helper-code workspace-helper-code-muted"
-                  }
-                >
-                  {DEMO_WORKSPACE_CODE}
-                </span>
-              </p>
-            </div>
-            <button
-              type="submit"
-              className="primary-button"
+          <form onSubmit={handleJoinWorkspace}>
+            <input
+              aria-label="Workspace code"
+              className="form-input"
+              placeholder="TCH-XXXXX"
+              value={workspaceCode}
+              onChange={event => {
+                setWorkspaceCode(event.target.value.toUpperCase());
+                setWorkspaceError("");
+                setWorkspaceMessage("");
+              }}
               disabled={joiningWorkspace}
-            >
-              {joiningWorkspace ? "Joining..." : "Join Workspace"}
+            />
+            <button className="primary-button" disabled={joiningWorkspace}>
+              {joiningWorkspace ? "Joining…" : "Join workspace"}
             </button>
           </form>
-
+        </div>
+        <button className="demo-code" disabled={joiningWorkspace}
+          onClick={() => {
+            setWorkspaceCode(DEMO_WORKSPACE_CODE);
+            setWorkspaceError("");
+            setWorkspaceMessage("");
+          }}>
+          Use demo code {DEMO_WORKSPACE_CODE}
+        </button>
           {workspaceMessage ? (
-            <p className="student-exam-note student-exam-note-active">
+            <p role="status" className="student-exam-note student-exam-note-active">
               {workspaceMessage}
             </p>
           ) : null}
 
           {workspaceError ? (
-            <p className="student-exam-note student-exam-note-blocked">
+            <p role="alert" className="student-exam-note student-exam-note-blocked">
               {workspaceError}
             </p>
           ) : null}
+      </section>
+      <section className="student-page-section">
+        <div className="workspace-title">
+          <h2 className="section-title">Available exams</h2>
+          {exams.length > 0 && (
+            <label className="exam-search">
+              <Icon name="search" size={18} />
+              <input type="search" className="form-input" placeholder="Search title or code"
+                aria-label="Search exams" value={query} onChange={event => setQuery(event.target.value)} />
+            </label>
+          )}
         </div>
-
-        {exams.length === 0 ? (
+        {loading ? <p role="status">Loading exams…</p> : loadError ? (
           <div className="panel p-8 text-center">
-            <h2 className="section-title">No workspace exams yet</h2>
-            <p className="section-subtitle">
-              Enter a teacher workspace code above. Published exams from joined
-              teachers will appear here.
-            </p>
+            <p role="alert">We couldn’t load your exams.</p>
+            <button className="secondary-button mt-4" onClick={fetchExams}>Try again</button>
+          </div>
+        ) : !visibleExams.length ? (
+          <div className="panel p-8 text-center">
+            <span className="tile mx-auto mb-4"><Icon name="exam" /></span>
+            <h3 className="section-title">{exams.length ? "No matching exams" : "No exams yet"}</h3>
+            {exams.length ? <button className="secondary-button mt-4" onClick={() => setQuery("")}>Clear search</button> :
+              <p className="section-subtitle">Exams appear here once you join a workspace and your teacher publishes them.</p>}
           </div>
         ) : (
           <div className="exam-grid">
-            {exams.map((exam) => (
-              <article key={exam._id} className="exam-card student-exam-card transition-all hover:border-blue-200 hover:shadow-md">
-                <h2 className="section-title">{exam.title}</h2>
+            {visibleExams.map(exam => (
+              <article key={exam._id} className="exam-card student-exam-card">
+                <div className="card-heading">
+                  <span className="tile"><Icon name="exam" /></span>
+                  <span className="teacher-code-pill">{exam.examCode || "N/A"}</span>
+                </div>
+                <h3 className="section-title">{exam.title}</h3>
                 <p className="section-subtitle">{exam.description}</p>
 
                 <div className="exam-card-meta mt-5">
@@ -241,34 +243,15 @@ function StudentDashboard() {
                     <span>Total Marks</span>
                     <strong>{exam.totalMarks}</strong>
                   </div>
-                <div className="meta-row">
-                  <span>Exam Code</span>
-                  <strong>{exam.examCode || "N/A"}</strong>
+                  <div className="meta-row">
+                    <span>Attempts used</span>
+                    <strong>{exam.usedAttempts || 0} of {exam.maxAttempts || 1}</strong>
+                  </div>
                 </div>
-                <div className="meta-row">
-                  <span>Attempts</span>
-                  <strong>
-                    {exam.allowRetakes
-                      ? `${exam.maxAttempts || 1} allowed`
-                      : "Single attempt"}
-                  </strong>
-                </div>
-                <div className="meta-row">
-                  <span>Used Attempts</span>
-                  <strong>
-                    {exam.usedAttempts || 0} / {exam.maxAttempts || 1}
-                  </strong>
-                </div>
-                <div className="meta-row">
-                  <span>Attempts Remaining</span>
-                  <strong>{exam.attemptsRemaining ?? exam.maxAttempts ?? 1}</strong>
-                </div>
-              </div>
 
                 {exam.hasActiveAttempt ? (
                   <p className="student-exam-note student-exam-note-active">
-                    You already have an active attempt in progress. Selecting
-                    this will resume that exam.
+                    In progress · Resume your active attempt.
                   </p>
                 ) : exam.attemptsRemaining === 0 ? (
                   <p className="student-exam-note student-exam-note-blocked">
@@ -278,22 +261,28 @@ function StudentDashboard() {
                 ) : (
                   <p className="student-exam-note">
                     {exam.allowRetakes && exam.attemptsRemaining > 0
-                      ? `${exam.attemptsRemaining} attempt(s) remaining.`
+                      ? `${exam.attemptsRemaining} attempt${exam.attemptsRemaining === 1 ? '' : 's'} remaining.`
                       : "You have one chance to complete this exam."}
                   </p>
                 )}
 
-                <button
-                  onClick={() => startExam(exam._id)}
-                  className="primary-button mt-6 w-full"
-                  disabled={!exam.hasActiveAttempt && exam.attemptsRemaining === 0}
-                >
-                  {exam.hasActiveAttempt
-                    ? "Resume Exam"
-                    : exam.attemptsRemaining === 0
-                      ? "No Attempts Left"
-                      : "Start Exam"}
-                </button>
+                {exam.hasActiveAttempt || exam.attemptsRemaining === 0 ? (
+                  <button
+                    onClick={() => startExam(exam._id)}
+                    className="primary-button mt-6 w-full"
+                    disabled={!exam.hasActiveAttempt || Boolean(startingId)}
+                  >
+                    {exam.hasActiveAttempt ? "Resume exam" : "No attempts left"}
+                  </button>
+                ) : (
+                  <ConfirmAction title={exam.title} action="Start exam" cancel="Go back"
+                    className="primary-button mt-6 w-full"
+                    disabled={Boolean(startingId)} onConfirm={() => startExam(exam._id)}>
+                    The {exam.duration}-minute timer starts immediately and keeps running
+                    if you leave the page. Start this attempt now?
+                  </ConfirmAction>
+                )}
+                {startingId === exam._id && <p role="status" className="section-subtitle">Opening exam…</p>}
               </article>
             ))}
           </div>

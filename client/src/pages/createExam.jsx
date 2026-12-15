@@ -137,8 +137,7 @@ function CreateExam() {
           <span className="teacher-kicker">Step 1 of 3 · Exam details</span>
           <h1 className="page-title">Create exam</h1>
           <p className="page-subtitle">
-            Define the exam details here, then continue to the question
-            builder to add the full paper and publish it for students.
+            Save a draft, add questions, then publish the exam to your workspace.
           </p>
         </div>
 
@@ -146,7 +145,7 @@ function CreateExam() {
           <p className="stat-label">Exam Code</p>
           <p className="teacher-badge-value">{formData.examCode || "Pending"}</p>
           <p className="section-subtitle">
-            Share this code later with students after the exam is fully ready.
+            This code identifies the exam within your workspace.
           </p>
         </div>
 
@@ -178,8 +177,7 @@ function CreateExam() {
           <div>
             <h2 className="section-title">Exam details</h2>
             <p className="section-subtitle">
-              Add the core information teachers and students will rely on
-              before any questions are written.
+              Set the title, time limit and marks for this exam.
             </p>
           </div>
 

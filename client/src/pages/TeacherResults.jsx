@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { useParams } from "react-router-dom";
 import API from "../services/api";
 
@@ -16,6 +17,20 @@ const TeacherResults = () => {
   const [attemptReviews, setAttemptReviews] = useState({});
   const [reviewLoadingAttemptId, setReviewLoadingAttemptId] = useState(null);
   const [reviewErrors, setReviewErrors] = useState({});
+
+  const [studentLimit, setStudentLimit] = useState(50);
+  const [attemptLimit, setAttemptLimit] = useState(50);
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const showFullReport = () => flushSync(() => setPrinting(true));
+    const restoreScreen = () => setPrinting(false);
+    window.addEventListener("beforeprint", showFullReport);
+    window.addEventListener("afterprint", restoreScreen);
+    return () => {
+      window.removeEventListener("beforeprint", showFullReport);
+      window.removeEventListener("afterprint", restoreScreen);
+    };
+  }, []);
 
   const handlePrintResults = () => {
     window.print();
@@ -330,15 +345,11 @@ const TeacherResults = () => {
           </button>
         </div>
 
-        <div className="teacher-badge-card">
-          <p className="stat-label">Students Reached</p>
-          <p className="teacher-badge-value">{studentAnalytics.length}</p>
-          <p className="section-subtitle">
-            Based on grouped attempt history for the selected exam.
-          </p>
-        </div>
-
         <div className="stats-grid">
+          <div className="stat-box teacher-stat-box">
+            <p className="stat-label">Students</p>
+            <p className="stat-value">{studentAnalytics.length}</p>
+          </div>
           <div className="stat-box teacher-stat-box">
             <p className="stat-label">Total Attempts</p>
             <p className="stat-value">{totalAttempts}</p>
@@ -564,7 +575,7 @@ const TeacherResults = () => {
             </div>
           ) : (
             <div className="teacher-analytics-grid mt-6">
-              {filteredStudentAnalytics.map((student) => (
+              {filteredStudentAnalytics.slice(0, printing ? undefined : studentLimit).map((student) => (
                 <article
                   key={student.studentId}
                   className="teacher-analytics-card"
@@ -613,6 +624,11 @@ const TeacherResults = () => {
               ))}
             </div>
           )}
+          {studentLimit < filteredStudentAnalytics.length && (
+            <button type="button" className="secondary-button no-print mt-4" onClick={() => setStudentLimit(n => n + 50)}>
+              Show more students ({studentLimit} of {filteredStudentAnalytics.length} shown)
+            </button>
+          )}
         </div>
 
         <div className="panel p-6">
@@ -647,7 +663,7 @@ const TeacherResults = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredAttempts.map((attempt) => (
+                  {filteredAttempts.slice(0, printing ? undefined : attemptLimit).map((attempt) => (
                     <Fragment key={attempt._id}>
                       <tr className="teacher-results-attempt-row">
                         <td data-label="Attempt">
@@ -859,6 +875,11 @@ const TeacherResults = () => {
                 </tbody>
               </table>
             </div>
+          )}
+          {attemptLimit < filteredAttempts.length && (
+            <button type="button" className="secondary-button no-print mt-4" onClick={() => setAttemptLimit(n => n + 50)}>
+              Show more attempts ({attemptLimit} of {filteredAttempts.length} shown)
+            </button>
           )}
         </div>
       </section>

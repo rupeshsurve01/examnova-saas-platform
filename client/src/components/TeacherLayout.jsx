@@ -1,13 +1,14 @@
+import Icon from "./Icon";
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Logo from "./Logo";
 
 const navItems = [
-  { to: "/teacher", label: "Dashboard", end: true },
-  { to: "/exams", label: "Create Exam" },
-  { to: "/add-questions", label: "Question Bank" },
-  { to: "/teacher/archived", label: "Archived Exams" },
+  { to: "/teacher", label: "Dashboard", icon: "dashboard", end: true },
+  { to: "/exams", label: "Create Exam", icon: "plus" },
+  { to: "/add-questions", label: "Question Bank", icon: "bank" },
+  { to: "/teacher/archived", label: "Archived Exams", icon: "archive" },
 ];
 
 function TeacherLayout() {
@@ -20,17 +21,13 @@ function TeacherLayout() {
     navigate("/");
   };
 
-  const handleNavigate = (path) => {
-    navigate(path);
-    setIsSidebarOpen(false);
-  };
 
   return (
-    <div className="teacher-layout">
+    <div className="teacher-layout" onKeyDown={e => { if (e.key === "Escape") setIsSidebarOpen(false); }}>
       <header className="teacher-mobile-topbar">
         <div>
           <Logo to="/teacher" size="small" />
-          <p className="teacher-sidebar-subtitle">Teacher control center</p>
+          <p className="teacher-sidebar-subtitle">Teacher workspace</p>
         </div>
         <button
           type="button"
@@ -40,7 +37,7 @@ function TeacherLayout() {
           aria-expanded={isSidebarOpen}
           aria-controls="teacher-navigation"
         >
-          {isSidebarOpen ? "Close" : "Menu"}
+          <Icon name={isSidebarOpen ? "close" : "menu"} />
         </button>
       </header>
 
@@ -59,15 +56,8 @@ function TeacherLayout() {
       >
         <div className="teacher-sidebar-header">
           <Logo to="/teacher" />
-          <p className="teacher-sidebar-subtitle">Teacher control center</p>
-        </div>
-
-        <div className="teacher-sidebar-profile">
-          <p className="stat-label">Logged in as</p>
-          <p className="teacher-sidebar-name">
-            {user?.name || "Teacher workspace"}
-          </p>
-          <p className="teacher-sidebar-role">{user?.role || "teacher"}</p>
+          <button className="drawer-close" aria-label="Close navigation" onClick={() => setIsSidebarOpen(false)}><Icon name="close" /></button>
+          <p className="teacher-sidebar-subtitle">Teacher workspace</p>
         </div>
 
         <nav className="teacher-sidebar-nav">
@@ -81,25 +71,25 @@ function TeacherLayout() {
                 `teacher-nav-link${isActive ? " teacher-nav-link-active" : ""}`
               }
             >
-              {item.label}
+              <Icon name={item.icon} /> {item.label}
             </NavLink>
           ))}
         </nav>
 
         <div className="teacher-sidebar-footer">
-          <button
-            type="button"
-            onClick={() => handleNavigate("/exams")}
-            className="primary-button teacher-sidebar-action"
-          >
-            New Exam
-          </button>
+          <div className="teacher-sidebar-profile">
+            <span className="avatar">{user?.name?.[0] || "T"}</span>
+            <div>
+              <p className="teacher-sidebar-name">{user?.name || "Teacher"}</p>
+              <p className="teacher-sidebar-role">{user?.role === "org_admin" ? "Administrator" : "Teacher"}</p>
+            </div>
+          </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="secondary-button"
+            className="secondary-button sign-out"
           >
-            Logout
+            <Icon name="logout" size={18} /> Sign out
           </button>
         </div>
       </aside>

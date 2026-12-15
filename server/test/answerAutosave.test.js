@@ -10,6 +10,7 @@ const Exam = require("../models/Exam");
 const Question = require("../models/Question");
 const User = require("../models/User");
 const Attempt = require("../models/Attempt");
+const WorkspaceAccess = require("../models/StudentWorkspaceAccess");
 const { finishExpiredAttempts, validAnswers } = require("../services/attemptAnswers");
 
 test("drafts accept option zero and reject invalid choices and duplicate questions", () => {
@@ -97,7 +98,13 @@ test("an interrupted exam is graded from acknowledged answers and appears in tea
   assert.equal((await save(student, next)).data.code, "ATTEMPT_CLOSED");
 
   // A late final request can arrive before the expiry worker runs.
-  const late = await Attempt.create({ examId: exam._id, studentId: peer._id });
+  await WorkspaceAccess.create({ studentId: peer._id, teacherId: teacher._id });
+  const starts = await Promise.all(Array.from({ length: 6 }, () => request("/start", "POST", peer, {})));
+  assert.equal(starts.filter(r => r.status === 201).length, 1);
+  assert.equal(starts.filter(r => r.status === 400 && r.data.message === "Exam already started").length, 5);
+  assert.equal(new Set(starts.map(r => r.data.attempt._id)).size, 1);
+  assert.equal(await Attempt.countDocuments({ examId: exam._id, studentId: peer._id }), 1);
+  const late = await Attempt.findById(starts[0].data.attempt._id);
   assert.equal((await save(peer, { ...draft, attemptId: late.id })).status, 200);
   await Attempt.updateOne({ _id: late._id }, { startedAt: new Date(Date.now() - 11 * 60_000) });
   const lateSubmission = await request("/submit", "POST", peer, { ...stale, attemptId: late.id, revision: 1 });

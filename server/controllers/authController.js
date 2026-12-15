@@ -1,5 +1,5 @@
 const User = require("../models/User");
-const bcrypt = require("bcryptjs");
+const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 
 const generateWorkspaceCode = () =>
@@ -110,7 +110,8 @@ const login = async (req, res) => {
     }
 
     // 3️⃣ Compare password
-    const isMatch = await bcrypt.compare(password, user.password);
+    // Native bcrypt uses the worker pool, leaving the event loop available for saves.
+    const isMatch = await bcrypt.compare(password, user.password.replace(/^\$2y\$/, "$2b$"));
     if (!isMatch) {
       return res.status(400).json({ message: "Invalid credentials" });
     }

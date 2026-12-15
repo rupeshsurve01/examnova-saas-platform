@@ -32,7 +32,7 @@ async function persistAnswers(req, res, submitting) {
       : res.status(409).json({ code: "ATTEMPT_CLOSED", message: "This attempt has ended" });
     if (attempt.submittedAt) return closed(attempt);
 
-    const questions = await Question.find({ examId });
+    const questions = await Question.find({ examId }).select("options correctAnswer marks").lean();
     const now = new Date();
     const end = deadline(attempt, exam);
     const expired = now >= end;

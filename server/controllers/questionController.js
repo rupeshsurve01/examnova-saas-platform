@@ -74,7 +74,7 @@ const getExamQuestions = async (req, res) => {
         studentId: req.user._id,
         teacherId: exam.createdBy,
       });
-      const existingAttempt = await Attempt.findOne({
+      const existingAttempt = !workspaceAccess && await Attempt.exists({
         studentId: req.user._id,
         examId,
       });

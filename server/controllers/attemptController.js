@@ -1,3 +1,4 @@
+const { createHash } = require("node:crypto");
 const Attempt = require("../models/Attempt");
 const Exam = require("../models/Exam");
 const Question = require("../models/Question");
@@ -119,7 +120,7 @@ const getExamAttempts = async (req, res) => {
         .json({ message: "Unauthorized to view results for this exam" });
     }
 
-    const attempts = await Attempt.find({ examId })
+    const attempts = await Attempt.find({ examId }).lean()
       .select("-answers")
       .populate({ path: "studentId", select: "name email" })
       .sort({ attemptNumber: -1, createdAt: -1 });
@@ -307,12 +308,20 @@ const startExam = async (req, res) => {
         ? Math.max(...studentAttempts.map((attempt) => attempt.attemptNumber)) + 1
         : 1;
 
-    const attempt = await Attempt.create({
-      examId,
-      studentId,
-      attemptNumber: nextAttemptNumber,
-      startedAt: new Date(),
-    });
+    // Competing starts for the same numbered attempt must claim the same MongoDB _id.
+    // Older attempts keep their original IDs and still count towards the retake limit.
+    const slot = createHash("sha256")
+      .update([exam.id, studentId.toString(), nextAttemptNumber].join(":"))
+      .digest("hex").slice(0, 24);
+    let attempt;
+    try {
+      attempt = await Attempt.create({ _id: slot, examId, studentId, attemptNumber: nextAttemptNumber });
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      const existing = await Attempt.findOne({ _id: slot, examId, studentId });
+      if (!existing) throw error;
+      return res.status(400).json({ message: "Exam already started", attempt: existing });
+    }
     const studentName =
       req.user.name || req.user.email || `Student ${req.user._id.toString()}`;
     const io = getIo();
@@ -350,17 +359,17 @@ const getStudentExamAttempt = async (req, res) => {
         .json({ message: "ExamId and studentId required" });
     }
 
-    const attempts = await Attempt.find({ examId, studentId })
+    const attempt = await Attempt.findOne({ examId, studentId })
       .populate("examId", "title duration examCode allowRetakes maxAttempts")
       .sort({ attemptNumber: -1, createdAt: -1 });
 
-    if (attempts.length === 0) {
+    if (!attempt) {
       return res
         .status(404)
         .json({ message: "No attempt found for this exam" });
     }
 
-    res.status(200).json(attempts[0]);
+    res.status(200).json(attempt);
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Server Error" });

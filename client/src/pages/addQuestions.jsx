@@ -289,8 +289,8 @@ function AddQuestions() {
       </dialog>
       <section className="page-header teacher-hero">
         <div>
-          <span className="teacher-kicker">Question Studio</span>
-          <h1 className="page-title">Step 2 · Add questions</h1>
+          <span className="teacher-kicker">Step 2 of 3 · Questions</span>
+          <h1 className="page-title">Add questions</h1>
           <p className="page-subtitle">
             Add one question at a time, review the answer key, and publish
             when the paper is ready for students.
@@ -315,7 +315,7 @@ function AddQuestions() {
             <p className="stat-value">{questions.length}</p>
           </div>
           <div className="stat-box teacher-stat-box transition-all hover:bg-slate-50">
-            <p className="stat-label">Marks Authored</p>
+            <p className="stat-label">Total marks</p>
             <p className="stat-value">{totalQuestionMarks}</p>
           </div>
           <div className="stat-box teacher-stat-box transition-all hover:bg-slate-50">

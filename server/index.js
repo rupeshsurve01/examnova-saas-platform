@@ -26,7 +26,7 @@ async function checkExpiredAttempts() {
 connectDB().then(checkExpiredAttempts);
 
 const app = express();
-const server = http.createServer(app);
+const server = http.createServer({ headersTimeout: 15_000, requestTimeout: 60_000, keepAliveTimeout: 65_000 }, app);
 const allowedOrigins = [
   "http://localhost:5173",
   "https://examnova-saas-platform.vercel.app",
@@ -51,7 +51,7 @@ io.on("connection", (socket) => {
 
 
 // Middleware
-app.use(express.json()); //1.Allows server to read JSON data from request body 2.Used in POST/PUT requests
+app.use(express.json({ limit: "100kb" })); //1.Allows server to read JSON data from request body 2.Used in POST/PUT requests
 app.use(cors()); // Cross-Origin Resource Sharing
 app.use("/api/auth", authRoutes);
 app.use("/api/exams", examRoutes)
@@ -65,4 +65,6 @@ app.get("/", (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-server.listen(PORT);
+// Leave room for simultaneous submissions and repeat clicks when idle sockets reconnect.
+server.listen({ port: PORT, host: process.env.HOST, backlog: 1024 });
+module.exports = server;

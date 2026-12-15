@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -29,7 +30,7 @@ function StudentLayout() {
           aria-expanded={isNavOpen}
           aria-controls="student-navigation"
         >
-          {isNavOpen ? "Close" : "Menu"}
+          <Icon name={isNavOpen ? "close" : "menu"} />
         </button>
 
         <nav
@@ -44,7 +45,7 @@ function StudentLayout() {
               `student-nav-link${isActive ? " student-nav-link-active" : ""}`
             }
           >
-            Dashboard
+            <Icon name="dashboard" size={18} /> Dashboard
           </NavLink>
 
           <NavLink
@@ -54,13 +55,13 @@ function StudentLayout() {
               `student-nav-link${isActive ? " student-nav-link-active" : ""}`
             }
           >
-            My Attempts
+            <Icon name="history" size={18} /> My attempts
           </NavLink>
         </nav>
 
         <div className={`student-navbar-actions ${isNavOpen ? "student-navbar-actions-open" : ""}`}>
           <div className="student-navbar-user">
-            <p className="stat-label">Signed in</p>
+            <span className="avatar">{user?.name?.[0] || "S"}</span>
             <p className="student-navbar-name">
               {user?.name || "Student portal"}
             </p>
@@ -68,9 +69,9 @@ function StudentLayout() {
           <button
             type="button"
             onClick={handleLogout}
-            className="secondary-button"
+            className="secondary-button sign-out"
           >
-            Logout
+            <Icon name="logout" size={18} /> Sign out
           </button>
         </div>
       </header>

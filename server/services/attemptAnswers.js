@@ -25,7 +25,7 @@ function openRevision(attempt) {
 
 function validAnswers(answers, questions) {
   if (!Array.isArray(answers) || answers.length > questions.length) return false;
-  const options = new Map(questions.map(q => [q.id, q.options.length]));
+  const options = new Map(questions.map(q => [String(q._id ?? q.id), q.options.length]));
   const seen = new Set();
   return answers.every(answer => {
     if (!answer || !options.has(answer.questionId) || seen.has(answer.questionId)) return false;
@@ -38,7 +38,7 @@ function validAnswers(answers, questions) {
 async function finishAttempt(attempt, exam, questions, answers, submittedAt, student) {
   const selections = new Map(answers.map(a => [String(a.questionId), a.selectedOption]));
   const score = questions.reduce((total, q) =>
-    total + (selections.get(q.id) === q.correctAnswer ? q.marks : 0), 0);
+    total + (selections.get(String(q._id ?? q.id)) === q.correctAnswer ? q.marks : 0), 0);
   const finished = await Attempt.findOneAndUpdate(openRevision(attempt), {
     $set: { answers, score, submittedAt },
   }, { returnDocument: "after" });

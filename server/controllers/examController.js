@@ -392,15 +392,11 @@ const getCreatedExam = async (req, res) => {
       return res.status(404).json({ message: "Exams Not Found" });
     }
 
-    const attempts = await Attempt.find({
-      examId: { $in: exams.map((exam) => exam._id) },
-    }).select("examId");
-
-    const attemptsByExam = attempts.reduce((counts, attempt) => {
-      const key = attempt.examId.toString();
-      counts[key] = (counts[key] || 0) + 1;
-      return counts;
-    }, {});
+    const counts = await Attempt.aggregate([
+      { $match: { examId: { $in: exams.map(exam => exam._id) } } },
+      { $group: { _id: "$examId", count: { $sum: 1 } } },
+    ]);
+    const attemptsByExam = Object.fromEntries(counts.map(row => [String(row._id), row.count]));
 
     const examsWithAttemptCounts = exams.map((exam) => ({
       ...exam,
@@ -438,15 +434,11 @@ const getArchivedExams = async (req, res) => {
       return res.status(404).json({ message: "Archived exams not found" });
     }
 
-    const attempts = await Attempt.find({
-      examId: { $in: exams.map((exam) => exam._id) },
-    }).select("examId");
-
-    const attemptsByExam = attempts.reduce((counts, attempt) => {
-      const key = attempt.examId.toString();
-      counts[key] = (counts[key] || 0) + 1;
-      return counts;
-    }, {});
+    const counts = await Attempt.aggregate([
+      { $match: { examId: { $in: exams.map(exam => exam._id) } } },
+      { $group: { _id: "$examId", count: { $sum: 1 } } },
+    ]);
+    const attemptsByExam = Object.fromEntries(counts.map(row => [String(row._id), row.count]));
 
     const examsWithAttemptCounts = exams.map((exam) => ({
       ...exam,

@@ -62,7 +62,7 @@ test("timeout locks offline edits and retries finalization using the saved attem
   const { draft, views } = setup({
     save: async () => { throw Error("offline"); },
     submit: async body => {
-      assert.deepEqual(body, { attemptId: "first" });
+      assert.deepEqual(body, { attemptId: "first", revision: 0, answers: [{ questionId: "q", selectedOption: 1 }] });
       if (!connected) throw Error("offline");
     },
     onFinished: id => { result = id; },

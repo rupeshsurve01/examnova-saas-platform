@@ -1,6 +1,8 @@
+import ConfirmAction from "../components/ConfirmAction";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import API from "../services/api";
+import { retryExamTransport } from "../services/retryExamTransport";
 import { createAnswerDraft } from "../services/answerDraft";
 import QuestionCard from "../components/QuestionCard";
 import ExamTimer from "../components/ExamTimer";
@@ -21,6 +23,8 @@ function ExamSession({ examId, studentId }) {
   const [loadError, setLoadError] = useState("");
   const [view, setView] = useState({ answers: {}, status: "", locked: true });
   const { answers, status, savedAt, locked } = view;
+  const answeredCount = Object.keys(answers).length;
+  const remaining = questions.length - answeredCount;
   const examDuration = attempt?.examId?.duration;
   const examTitle = attempt?.examId?.title || "Online Exam";
   const loading = !attempt;
@@ -50,7 +54,7 @@ function ExamSession({ examId, studentId }) {
         const session = createAnswerDraft({
           attempt: current, questions: data.questions, storage: localStorage, legacyKey,
           save: async body => (await API.patch(`${base}/attempt/answers`, body, request)).data,
-          submit: async body => (await API.post(`${base}/submit`, body, request)).data,
+          submit: body => retryExamTransport(async () => (await API.post(`${base}/submit`, body, request)).data),
           onChange: setView,
           onFinished: id => navigate(`/result/${id}`, { replace: true, state: { submitted: true } }),
         });
@@ -94,7 +98,8 @@ function ExamSession({ examId, studentId }) {
             </div>
             <div className="exam-topbar-status">
               <div className="text-sm text-[var(--muted)]">
-                Questions answered: {Object.keys(answers).length}/{questions.length}
+                {answeredCount} of {questions.length} answered
+                <progress aria-label="Exam progress" value={answeredCount} max={questions.length || 1} />
               </div>
               {attempt?.startedAt && examDuration ? (
                 <ExamTimer
@@ -124,22 +129,7 @@ function ExamSession({ examId, studentId }) {
               ) : null}
             </div>
 
-            <div className="stats-grid">
-              <div className="stat-box">
-                <p className="stat-label">Total Questions</p>
-                <p className="stat-value">{questions.length}</p>
-              </div>
-              <div className="stat-box">
-                <p className="stat-label">Answered</p>
-                <p className="stat-value">{Object.keys(answers).length}</p>
-              </div>
-              <div className="stat-box">
-                <p className="stat-label">Duration</p>
-                <p className="stat-value">
-                  {examDuration ? `${examDuration} min` : "--"}
-                </p>
-              </div>
-            </div>
+            {examDuration && <p className="section-subtitle">{questions.length} questions · {examDuration} minutes</p>}
           </section>
 
           <section className="p-6 pt-0">
@@ -154,12 +144,12 @@ function ExamSession({ examId, studentId }) {
             ) : (
               <>
                 <nav aria-label="Jump to question" className="question-index">
-                  <strong>{questions.length - Object.keys(answers).length} unanswered</strong>
+                  <strong>{remaining} unanswered</strong>
                   {questions.map((question, index) => {
                     const answered = answers[question._id] !== undefined;
                     return (
                       <a key={question._id} href={`#question-${question._id}`}
-                        aria-label={`Question ${index + 1}, ${answered ? "answered" : "unanswered"}`}>
+                        className={answered ? "answered" : ""} aria-label={`Question ${index + 1}, ${answered ? "answered" : "unanswered"}`}>
                         {index + 1}{answered && " ✓"}
                       </a>
                     );
@@ -187,13 +177,12 @@ function ExamSession({ examId, studentId }) {
                 </p>
               </div>
 
-              <button
-                onClick={() => draft.current?.complete()}
-                className="primary-button"
-                disabled={loading || locked}
-              >
-                Submit Exam
-              </button>
+              <ConfirmAction title="Submit your exam?" action="Submit exam" cancel="Review answers"
+                disabled={loading || locked} onConfirm={() => draft.current?.complete()}>
+                {remaining
+                  ? `You have ${remaining} unanswered ${remaining === 1 ? "question" : "questions"}.`
+                  : "You’ve answered every question."} You can’t change answers after submitting.
+              </ConfirmAction>
             </div>
           </section>
         </div>

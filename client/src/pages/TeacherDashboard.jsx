@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../services/api";
@@ -25,9 +26,18 @@ const TeacherDashboard = () => {
   const [retakeFilter, setRetakeFilter] = useState("all");
   const [attemptFilter, setAttemptFilter] = useState("all");
 
-  const addLiveActivity = (activity) => {
-    setLiveActivities((currentActivities) => [activity, ...currentActivities].slice(0, 6));
-  };
+  useEffect(() => {
+    if (!openActionsExamId) return;
+    const dismiss = event => {
+      if (!event.target.closest(".teacher-card-menu-wrap")) setOpenActionsExamId(null);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [openActionsExamId]);
 
   const formatActivityTime = (value) => {
     if (!value) {
@@ -46,39 +56,39 @@ const TeacherDashboard = () => {
     });
   };
 
-  const fetchTeacherExams = async () => {
-    if (!user?.id) {
-      setLoading(false);
-      setErrorMessage("Please log in again to access your exams.");
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setErrorMessage("");
-      if (user?.role === "teacher") {
-        const workspaceResponse = await API.get("/exams/workspace/code");
-        setWorkspaceCode(workspaceResponse.data.workspaceCode || "");
-      } else {
-        setWorkspaceCode("");
-      }
-
-      const examsResponse = await API.get(`/exams/teacher/${user.id}`);
-      setExams(examsResponse.data);
-    } catch (error) {
-      const message = error.response?.data?.message;
-
-      if (message === "Exams Not Found") {
-        setExams([]);
-      } else {
-        setErrorMessage(message || "Unable to load your created exams.");
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchTeacherExams = async () => {
+      if (!user?.id) {
+        setLoading(false);
+        setErrorMessage("Please log in again to access your exams.");
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setErrorMessage("");
+        if (user?.role === "teacher") {
+          const workspaceResponse = await API.get("/exams/workspace/code");
+          setWorkspaceCode(workspaceResponse.data.workspaceCode || "");
+        } else {
+          setWorkspaceCode("");
+        }
+
+        const examsResponse = await API.get(`/exams/teacher/${user.id}`);
+        setExams(examsResponse.data);
+      } catch (error) {
+        const message = error.response?.data?.message;
+
+        if (message === "Exams Not Found") {
+          setExams([]);
+        } else {
+          setErrorMessage(message || "Unable to load your created exams.");
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchTeacherExams();
   }, [user?.id, user?.role]);
 
@@ -87,6 +97,18 @@ const TeacherDashboard = () => {
       return undefined;
     }
 
+    let pending = [];
+    let repaint;
+    const addLiveActivity = activity => {
+      pending = [activity, ...pending].slice(0, 6);
+      if (repaint) return;
+      repaint = window.setTimeout(() => {
+        const batch = pending;
+        pending = [];
+        repaint = undefined;
+        setLiveActivities(current => [...batch, ...current].slice(0, 6));
+      }, 150);
+    };
     const handleConnect = () => {
       socket.emit("join-teacher-room", user.id);
     };
@@ -122,6 +144,7 @@ const TeacherDashboard = () => {
     socket.on("student-submitted-exam", handleStudentSubmittedExam);
 
     return () => {
+      window.clearTimeout(repaint);
       socket.off("connect", handleConnect);
       socket.off("student-started-exam", handleStudentStartedExam);
       socket.off("student-submitted-exam", handleStudentSubmittedExam);
@@ -244,8 +267,15 @@ const TeacherDashboard = () => {
     }
   };
 
-  const recentExamCode =
-    exams.find((exam) => exam.examCode)?.examCode || "Not assigned";
+  const [copied, setCopied] = useState(false);
+  const published = exams.filter(exam => exam.isPublished).length;
+  const metrics = [
+    ["Total exams", exams.length, "exam"],
+    ["Published", published, "check"],
+    ["Drafts", exams.length - published, "bank"],
+    ["Attempts", exams.reduce((sum, exam) => sum + Number(exam.attemptsCount || 0), 0), "chart"],
+  ];
+
   const filteredExams = useMemo(() => {
     const normalizedSearchQuery = searchQuery.trim().toLowerCase();
 
@@ -297,7 +327,8 @@ const TeacherDashboard = () => {
 
     try {
       await navigator.clipboard.writeText(workspaceCode);
-      alert("Workspace code copied.");
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
     } catch {
       alert(`Your workspace code is ${workspaceCode}`);
     }
@@ -305,110 +336,93 @@ const TeacherDashboard = () => {
 
   return (
     <div className="teacher-page-shell">
-      <section className="page-header teacher-hero">
+      <header className="workspace-title">
         <div>
-          <span className="teacher-kicker">Exam management</span>
           <h1 className="page-title">Teacher dashboard</h1>
-          <p className="page-subtitle">
-            Review the exams you have created, jump into question authoring,
-            and keep your assessment pipeline ready for publication.
-          </p>
+          <p className="page-subtitle">Manage exams and review student activity.</p>
         </div>
+        <button onClick={handleCreateExam} className="primary-button with-icon">
+          <Icon name="plus" /> Create exam
+        </button>
+      </header>
 
-        <div className="teacher-hero-actions">
-          {exams.length > 0 && <label className="field-label">View results<select className="form-input" value="" onChange={e => handleViewResults(e.target.value)}><option value="" disabled>Choose an exam</option>{exams.map(exam => <option key={exam._id} value={exam._id}>{exam.title} · {exam.examCode}</option>)}</select></label>}
-          <button onClick={handleCreateExam} className="primary-button">
-            Create Exam
-          </button>
-          {user?.role === "teacher" && <div className="teacher-badge-card border-l-4 border-blue-600 bg-white shadow-sm transition-all hover:shadow-md">
-            <p className="stat-label">Workspace Code</p>
-            <p className="teacher-badge-value font-mono tracking-tighter text-blue-700">
-              {workspaceCode || "Generating..."}
-            </p>
-            <p className="section-subtitle">
-              Share this code with students so they can join your exam space.
-            </p>
-            <button
-              type="button"
-              className="secondary-button mt-4 w-full"
-              onClick={handleCopyWorkspaceCode}
-              disabled={!workspaceCode}
-            >
-              Share workspace code · Copy
+      <div className="overview-grid">
+        {metrics.map(([label, value, icon]) => (
+          <div key={label} className="panel metric">
+            <span className="tile"><Icon name={icon} size={22} /></span>
+            <div>
+              <p className="stat-label">{label}</p>
+              <p className="stat-value">{loading || errorMessage ? "–" : value}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="dashboard-tools">
+        {user?.role === "teacher" &&
+          <section className="invite">
+            <h2 className="section-title">Workspace code</h2>
+            <p>Share this code with your students.</p>
+            <button type="button" disabled={!workspaceCode}
+              aria-label={copied ? "Copied" : "Copy workspace code " + workspaceCode}
+              onClick={handleCopyWorkspaceCode}>
+              <span aria-live="polite">{copied ? "Copied!" : workspaceCode || "Unavailable"}</span>
+              <Icon name={copied ? "check" : "copy"} size={18} />
             </button>
-          </div>}
-        </div>
-
-        <div className="stats-grid">
-          <div className="stat-box teacher-stat-box group border border-transparent transition-all hover:border-blue-100 hover:shadow-sm">
-            <p className="stat-label">Created Exams</p>
-            <p className="stat-value transition-colors group-hover:text-blue-600">{exams.length}</p>
+          </section>
+        }
+        <section className="panel activity-feed">
+          <div className="teacher-live-activity-header">
+            <h2 className="section-title with-icon"><Icon name="activity" /> Live activity</h2>
+            {exams.length > 0 &&
+              <select aria-label="View exam results" className="form-input" value=""
+                onChange={event => handleViewResults(event.target.value)}>
+                <option value="" disabled>View results</option>
+                {exams.map(exam => <option key={exam._id} value={exam._id}>{exam.title} · {exam.examCode}</option>)}
+              </select>
+            }
           </div>
-          <div className="stat-box teacher-stat-box group border border-transparent transition-all hover:border-blue-100 hover:shadow-sm">
-            <p className="stat-label">Role</p>
-            <p className="stat-value">{user?.role || "Teacher"}</p>
-          </div>
-          <div className="stat-box teacher-stat-box group border border-transparent transition-all hover:border-blue-100 hover:shadow-sm">
-            <p className="stat-label">Latest Exam Code</p>
-            <p className="stat-value font-mono text-slate-500">{recentExamCode}</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="panel teacher-live-activity-card p-6">
-        <div className="teacher-live-activity-header">
-          <div>
-            <p className="teacher-live-activity-kicker">Live Activity</p>
-            <h2 className="section-title">Real-time student exam updates</h2>
-            <p className="section-subtitle">
-              New start and submit events appear here as students interact with your exams.
-            </p>
-          </div>
-          <span className="teacher-live-status-pill">
-            <span className="teacher-live-status-dot" />
-            Live
-          </span>
-        </div>
-
-        {liveActivities.length === 0 ? (
-          <div className="teacher-live-activity-empty">
-            <p className="section-subtitle">
-              Waiting for students to start or submit an exam.
-            </p>
-          </div>
-        ) : (
-          <div className="teacher-live-activity-list">
-            {liveActivities.map((activity) => (
-              <article
-                key={activity.id}
-                className={`teacher-live-activity-item teacher-live-activity-item-${activity.type}`}
-              >
-                <div>
-                  <p className="teacher-live-activity-title">{activity.title}</p>
-                  <p className="teacher-live-activity-detail">{activity.detail}</p>
-                </div>
-                <time className="teacher-live-activity-time">
-                  {formatActivityTime(activity.time)}
-                </time>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+          {liveActivities.length === 0 ? (
+            <div className="teacher-live-activity-empty">
+              <p className="section-subtitle">
+                Waiting for students to start or submit an exam.
+              </p>
+            </div>
+          ) : (
+            <div className="teacher-live-activity-list">
+              {liveActivities.map((activity) => (
+                <article
+                  key={activity.id}
+                  className={`teacher-live-activity-item teacher-live-activity-item-${activity.type}`}
+                >
+                  <div>
+                    <p className="teacher-live-activity-title">{activity.title}</p>
+                    <p className="teacher-live-activity-detail">{activity.detail}</p>
+                  </div>
+                  <time className="teacher-live-activity-time">
+                    {formatActivityTime(activity.time)}
+                  </time>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
 
       <section className="teacher-page-section">
         {!loading && exams.length > 0 ? (
-          <div className="panel p-6">
+          <div className="exam-filters">
+            <h2 className="section-title">Your exams ({filteredExams.length})</h2>
             <div className="teacher-dashboard-toolbar">
               <div className="teacher-dashboard-toolbar-group teacher-dashboard-toolbar-search">
                 <label className="field-label" htmlFor="teacher-exam-search">
                   Search Exams
                 </label>
+                <Icon name="search" size={18} />
                 <input
                   id="teacher-exam-search"
                   type="text"
                   className="form-input"
-                  placeholder="Search by exam title or code"
+                  placeholder="Search title or code"
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                 />
@@ -463,10 +477,7 @@ const TeacherDashboard = () => {
               </div>
             </div>
 
-            <p className="teacher-dashboard-toolbar-summary">
-              Showing {filteredExams.length} exams out of {exams.length} total
-              exams.
-            </p>
+
           </div>
         ) : null}
 
@@ -500,16 +511,25 @@ const TeacherDashboard = () => {
           <div className="panel teacher-empty-state p-8 text-center">
             <h2 className="section-title">No matching exams</h2>
             <p className="section-subtitle">
-              Try changing search or filters to view more exams.
+              Try changing your search or filters.
             </p>
+            <button className="secondary-button mt-4" onClick={() => {
+              setSearchQuery("");
+              setPublishFilter("all");
+              setRetakeFilter("all");
+              setAttemptFilter("all");
+            }}>Clear filters</button>
           </div>
         ) : (
           <div className="exam-grid">
             {filteredExams.map((exam) => (
-              <article key={exam._id} className="exam-card teacher-exam-card transition-all hover:border-blue-200 hover:shadow-lg">
+              <article key={exam._id} className="exam-card teacher-exam-card">
                 <div className="teacher-card-top">
                   <div>
-                    <h2 className="section-title">{exam.title}</h2>
+                    <span className={exam.isPublished ? "status-chip published" : "status-chip draft"}>
+                      {exam.isPublished ? "Published" : "Draft"}
+                    </span>
+                    <h3 className="section-title">{exam.title}</h3>
                     <p className="section-subtitle">
                       {exam.description || "No description provided yet."}
                     </p>
@@ -528,12 +548,7 @@ const TeacherDashboard = () => {
                     <span>Total Marks</span>
                     <strong>{exam.totalMarks}</strong>
                   </div>
-                  <div className="meta-row">
-                    <span>Publish Status</span>
-                    <strong className={exam.isPublished ? "text-emerald-600" : "text-amber-600"}>
-                      {exam.isPublished ? "Published" : "Draft"}
-                    </strong>
-                  </div>
+
                   <div className="meta-row">
                     <span>Retake Policy</span>
                     <strong>
@@ -628,7 +643,7 @@ const TeacherDashboard = () => {
                     className="primary-button"
                     disabled={processingExamActionId === exam._id}
                   >
-                    Manage Questions
+                    Manage questions
                   </button>
 
                   <button
@@ -636,11 +651,18 @@ const TeacherDashboard = () => {
                     className="secondary-button"
                     disabled={processingExamActionId === exam._id}
                   >
-                    View Results
+                    View results
                   </button>
                 </div>
 
-                <div className="teacher-card-menu-wrap">
+                <div className="teacher-card-menu-wrap"
+                  onKeyDown={event => {
+                    if (event.key === "Escape") {
+                      setOpenActionsExamId(null);
+                      event.currentTarget.querySelector("button").focus();
+                    }
+                  }}
+                >
                   <button
                     type="button"
                     className="teacher-card-menu-trigger" aria-expanded={openActionsExamId === exam._id} aria-label={`More actions for ${exam.title}`}
@@ -655,7 +677,7 @@ const TeacherDashboard = () => {
                   </button>
 
                   {openActionsExamId === exam._id ? (
-                    <div className="teacher-card-menu absolute right-0 z-20 mt-2 w-48 rounded-xl border border-[var(--border)] bg-white p-2 shadow-2xl animate-in fade-in zoom-in duration-150">
+                    <div className="teacher-card-menu">
                       <button
                         type="button"
                         onClick={() => handleEditExam(exam._id)}

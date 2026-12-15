@@ -57,5 +57,8 @@ const AttemptSchema = new mongoose.Schema(
   },
 );
 
+AttemptSchema.index({ examId: 1, studentId: 1, attemptNumber: -1, createdAt: -1 });
+AttemptSchema.index({ examId: 1, attemptNumber: -1, createdAt: -1 });
+AttemptSchema.index({ studentId: 1, createdAt: -1 });
 AttemptSchema.index({ submittedAt: 1, startedAt: 1 });
 module.exports = mongoose.model("Attempt", AttemptSchema);

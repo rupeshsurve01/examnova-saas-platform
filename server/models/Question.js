@@ -36,4 +36,5 @@ const QuestionSchema = new mongoose.Schema(
 }
 )
 
+QuestionSchema.index({ examId: 1, createdAt: 1 });
 module.exports = mongoose.model("Question", QuestionSchema)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useParams, Link } from "react-router-dom";
 import API from "../services/api";
+import { retryExamTransport } from "../services/retryExamTransport";
 
 const optionLabels = ["A", "B", "C", "D", "E", "F"];
 
@@ -18,7 +19,7 @@ function ResultPage() {
   useEffect(() => {
     const fetchResult = async () => {
       try {
-        const res = await API.get(`/exams/attempts/${attemptId}/result`);
+        const res = await retryExamTransport(() => API.get(`/exams/attempts/${attemptId}/result`, { timeout: 8000 }));
         setResult(res.data);
       } catch (err) {
         setErrorMessage(
@@ -89,10 +90,10 @@ function ResultPage() {
           </p>
         </div>
 
-        <div className="stats-grid">
+        <div className="stats-grid result-metrics">
           <div className="stat-box student-stat-box">
             <p className="stat-label">Your Score</p>
-            <div className="result-score mt-3 text-4xl font-bold text-blue-600">{result.score} <small>/ {result.totalMarks}</small></div>
+            <div className="result-score mt-3 text-4xl font-bold text-[var(--primary)]">{result.score} <small>/ {result.totalMarks}</small></div>
           </div>
           <div className="stat-box student-stat-box">
             <p className="stat-label">Exam Code</p>
@@ -107,26 +108,17 @@ function ResultPage() {
             </p>
           </div>
           <div className="stat-box student-stat-box">
-            <p className="stat-label mb-2">Correct Answers</p>
-            <span className="result-summary-badge result-summary-badge-correct">
-              Correct
-            </span>
+            <p className="stat-label">Correct Answers</p>
             <p className="stat-value text-[1.2rem]">
               {correctAnswersCount} / {result.totalQuestions || 0}
             </p>
           </div>
           <div className="stat-box student-stat-box">
             <p className="stat-label">Incorrect Answers</p>
-            <span className="result-summary-badge result-summary-badge-incorrect">
-              Incorrect
-            </span>
             <p className="stat-value text-[1.2rem]">{incorrectAnswersCount}</p>
           </div>
           <div className="stat-box student-stat-box">
             <p className="stat-label">Not Answered</p>
-            <span className="result-summary-badge result-summary-badge-unanswered">
-              Not Answered
-            </span>
             <p className="stat-value text-[1.2rem]">{unansweredCount}</p>
           </div>
           <div className="stat-box student-stat-box">

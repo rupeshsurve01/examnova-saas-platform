@@ -1,5 +1,4 @@
-import Register from "./pages/Register";
-import Login from "./pages/Login";
+import AuthPage from "./pages/AuthPage";
 import { Route, Routes } from "react-router-dom";
 import StudentDashboard from "./pages/StudentDashboard";
 import ExamPage from "./pages/ExamPage";
@@ -18,8 +17,8 @@ import ArchivedExams from "./pages/ArchivedExams";
 const App = () => {
   return (
     <Routes>
-      <Route path="/" element={<Login />} />
-      <Route path="/register" element={<Register />} />
+      <Route path="/" element={<AuthPage key="login" />} />
+      <Route path="/register" element={<AuthPage key="register" register />} />
       <Route
         path="/exam/:examId"
         element={

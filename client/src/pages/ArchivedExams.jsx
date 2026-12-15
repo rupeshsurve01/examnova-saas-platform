@@ -11,31 +11,31 @@ function ArchivedExams() {
   const [errorMessage, setErrorMessage] = useState("");
   const [restoringExamId, setRestoringExamId] = useState(null);
 
-  const fetchArchivedExams = async () => {
-    if (!user?.id) {
-      setLoading(false);
-      setErrorMessage("Please log in again to access archived exams.");
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setErrorMessage("");
-      const response = await API.get(`/exams/teacher/${user.id}/archived`);
-      setExams(response.data || []);
-    } catch (error) {
-      const message = error.response?.data?.message;
-      if (message === "Archived exams not found") {
-        setExams([]);
+  useEffect(() => {
+    const fetchArchivedExams = async () => {
+      if (!user?.id) {
+        setLoading(false);
+        setErrorMessage("Please log in again to access archived exams.");
         return;
       }
-      setErrorMessage(message || "Unable to load archived exams.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
-  useEffect(() => {
+      try {
+        setLoading(true);
+        setErrorMessage("");
+        const response = await API.get(`/exams/teacher/${user.id}/archived`);
+        setExams(response.data || []);
+      } catch (error) {
+        const message = error.response?.data?.message;
+        if (message === "Archived exams not found") {
+          setExams([]);
+          return;
+        }
+        setErrorMessage(message || "Unable to load archived exams.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchArchivedExams();
   }, [user?.id]);
 
