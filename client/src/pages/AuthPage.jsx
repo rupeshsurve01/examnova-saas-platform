@@ -6,47 +6,12 @@ import Logo from "../components/Logo";
 import Icon from "../components/Icon";
 import "./auth.css";
 
-const slides = [
-  ["Exams made simple.", "Create exams, take tests, and track results in one shared workspace."],
-  ["Your classroom, online.", "Share a workspace code so students can join your class and find their exams."],
-  ["Learn from every attempt.", "Review individual answers and see how scores change across attempts."],
-];
-
-function Campus() {
-  const [index, setIndex] = useState(0);
-  return (
-    <aside className="campus">
-      <Logo size="large" />
-      <div className="campus-footer">
-        <div key={index} aria-live="polite">
-          <h2>{slides[index][0]}</h2>
-          <p>{slides[index][1]}</p>
-        </div>
-        <div className="slide-nav">
-          {slides.map(([title], i) => (
-            <button key={title} aria-label={title} aria-pressed={index === i}
-              className="slide-dot" onClick={() => setIndex(i)} />
-          ))}
-          <button aria-label="Previous slide" className="slide-arrow"
-            onClick={() => setIndex((index + slides.length - 1) % slides.length)}>
-            <Icon name="back" />
-          </button>
-          <button aria-label="Next slide" className="slide-arrow"
-            onClick={() => setIndex((index + 1) % slides.length)}>
-            <Icon name="arrow" />
-          </button>
-        </div>
-      </div>
-    </aside>
-  );
-}
-
 function AccountHelp() {
   const dialog = useRef(null);
   return (
     <>
       <button className="auth-help" onClick={() => dialog.current.showModal()}>
-        <Icon name="help" size={18} /> Need help?
+        <Icon name="help" size={16} /> Sign-in help
       </button>
       <dialog ref={dialog} className="publish-review account-help" aria-labelledby="help-title">
         <h2 className="section-title" id="help-title">Account help</h2>
@@ -64,6 +29,7 @@ function AccountHelp() {
 
 export default function AuthPage({ register = false }) {
   const { login, isAuthenticated, user } = useAuth();
+  const [caps, setCaps] = useState(false);
   const [visible, setVisible] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -100,17 +66,17 @@ export default function AuthPage({ register = false }) {
 
   return (
     <main className={`auth-layout${register ? " registering" : ""}`}>
-      <Campus />
+
       <section className="auth-pane">
-        <AccountHelp />
+        <Logo size="large" />
         <div className="auth-content">
-          <h1>{register ? "Create account" : "Welcome back"}<span>.</span></h1>
-          <p>{register ? "Choose your role to get started with ExamNova." : "Sign in to your ExamNova account to continue."}</p>
+          <h1>{register ? "Create your account" : "Welcome back"}</h1>
+          <p>{register ? "Choose how you’ll use ExamNova." : "Sign in to your ExamNova account."}</p>
           <form onSubmit={submit} onChange={() => setError("")}>
             {register && (
               <>
                 <fieldset className="role-options">
-                  <legend>I’m a</legend>
+                  <legend>Account type</legend>
                   {["student", "teacher"].map(role => (
                     <label key={role}>
                       <input type="radio" name="role" defaultChecked={role === "student"} value={role} />
@@ -121,7 +87,6 @@ export default function AuthPage({ register = false }) {
                 <div>
                   <label htmlFor="name">Full name</label>
                   <div className="auth-field">
-                    <Icon name="user" />
                     <input id="name" name="name" autoComplete="name" required placeholder="Enter your full name" />
                   </div>
                 </div>
@@ -130,16 +95,15 @@ export default function AuthPage({ register = false }) {
             <div>
               <label htmlFor="email">Email address</label>
               <div className="auth-field">
-                <Icon name="mail" />
                 <input id="email" name="email" type="email" autoComplete="email" required
-                  defaultValue={savedEmail} placeholder="Enter your email" />
+                  defaultValue={savedEmail} placeholder="name@example.com" />
               </div>
             </div>
             <div>
               <label htmlFor="password">Password</label>
               <div className="auth-field">
-                <Icon name="lock" />
                 <input id="password" name="password" required type={visible ? "text" : "password"}
+                  onKeyUp={e => setCaps(e.getModifierState("CapsLock"))} onBlur={() => setCaps(false)}
                   autoComplete={register ? "new-password" : "current-password"}
                   placeholder={register ? "Create a password" : "Enter your password"} />
                 <button type="button" aria-label={visible ? "Hide password" : "Show password"}
@@ -147,6 +111,7 @@ export default function AuthPage({ register = false }) {
                   <Icon name={visible ? "hidden" : "eye"} />
                 </button>
               </div>
+              {caps && <small role="status">Caps Lock is on</small>}
             </div>
             {!register && <label className="remember-email">
               <input name="remember" type="checkbox" defaultChecked={!!savedEmail} />Remember my email
@@ -159,10 +124,12 @@ export default function AuthPage({ register = false }) {
           </form>
           <div className="auth-switch">
             {register ? "Already have an account? " : "Don’t have an account? "}
-            <Link to={register ? "/" : "/register"}>{register ? "Sign in" : "Create account"}</Link>
+            <Link to={register ? "/" : "/register"}>{register ? "Sign in" : "Create an account"}</Link>
           </div>
         </div>
+        <footer><span>© {new Date().getFullYear()} ExamNova</span><AccountHelp /></footer>
       </section>
+      <div className="reading-room" aria-hidden="true" />
     </main>
   );
 }

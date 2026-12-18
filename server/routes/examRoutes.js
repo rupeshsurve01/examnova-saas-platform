@@ -18,6 +18,7 @@ const { saveAnswers, submitExam } = require("../controllers/answerController");
 
 const {
   addQuestions,
+  importQuestions,
   getExamQuestions,
   updateQuestion,
   deleteQuestion
@@ -63,6 +64,7 @@ router.patch("/:examId/attempt/answers", protect, authorize("student"), saveAnsw
 
 // ---------- QUESTIONS ----------
 router.post("/:examId/questions", protect, authorize("teacher", "org_admin"), addQuestions);
+router.post("/:examId/questions/import", protect, authorize("teacher", "org_admin"), importQuestions);
 router.get("/:examId/questions", protect, authorize("student", "teacher", "org_admin"), getExamQuestions);
 router.get("/:examId/attempt", protect, authorize("student"), getStudentExamAttempt);
 router.put("/questions/:questionId", protect, authorize("teacher", "org_admin"), updateQuestion);

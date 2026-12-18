@@ -1,9 +1,12 @@
+import { Review, Summary } from "../components/Review";
+import Icon from "../components/Icon";
+import { Message } from "../components/Records";
+import { formatDate } from "../services/report";
 import { useEffect, useState } from "react";
 import { useLocation, useParams, Link } from "react-router-dom";
 import API from "../services/api";
 import { retryExamTransport } from "../services/retryExamTransport";
 
-const optionLabels = ["A", "B", "C", "D", "E", "F"];
 
 function ResultPage() {
   const { state } = useLocation();
@@ -45,223 +48,28 @@ function ResultPage() {
   const incorrectAnswersCount =
     (result?.totalQuestions || 0) - correctAnswersCount - unansweredCount;
 
-  if (loading) {
-    return (
-      <div className="student-page-shell">
-        <div className="panel p-10 text-center">
-          <h2 className="section-title">Loading Result</h2>
-          <p className="section-subtitle mt-2">
-            Please wait while your exam result is being fetched.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (errorMessage || !result) {
-    return (
-      <div className="student-page-shell">
-        <div className="panel p-10 text-center">
-          <h2 className="section-title">Unable to load result</h2>
-          <p className="section-subtitle mt-2">
-            {errorMessage || "Something went wrong while loading the result."}
-          </p>
-          <Link
-            to="/attempts"
-            className="result-action-button result-action-button-primary mt-8 inline-block text-center no-underline no-print"
-          >
-            Back to Attempts
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
+  if (loading) return <Message title="Loading result…" />;
+  if (errorMessage || !result) return <Message error title="Couldn’t load this result">
+    <p>{errorMessage}</p><Link className="secondary-button" to="/attempts">Back to attempts</Link>
+  </Message>;
   return (
-    <div className="student-page-shell">
-      <section className="page-header student-hero">
+    <>
+      <Link to="/attempts" className="breadcrumb no-print"><Icon name="back" size={16} /> My attempts</Link>
+      {state?.submitted && <p className="notice" role="status">Submission received by ExamNova</p>}
+      <header className="page-heading">
         <div>
-          <span className="student-kicker">Marks sheet</span>
-          {state?.submitted && <p role="status" className="submission-receipt">Submission received by ExamNova</p>}
-          <h1 className="page-title">{result.examTitle || "Result Summary"}</h1>
-          <p className="page-subtitle">
-            Review your score, exam details, and every answer from attempt #
-            {result.attemptNumber || 1}.
-          </p>
+          <h1>{result.examTitle || "Exam result"}</h1>
+          <p className="page-subtitle">{result.examCode} · Attempt {result.attemptNumber || 1} · {formatDate(result.submittedAt)}</p>
         </div>
-
-        <div className="stats-grid result-metrics">
-          <div className="stat-box student-stat-box">
-            <p className="stat-label">Your Score</p>
-            <div className="result-score mt-3 text-4xl font-bold text-[var(--primary)]">{result.score} <small>/ {result.totalMarks}</small></div>
-          </div>
-          <div className="stat-box student-stat-box">
-            <p className="stat-label">Exam Code</p>
-            <p className="stat-value text-[1.2rem]">
-              {result.examCode || "N/A"}
-            </p>
-          </div>
-          <div className="stat-box student-stat-box">
-            <p className="stat-label">Total Questions</p>
-            <p className="stat-value text-[1.2rem]">
-              {result.totalQuestions || 0}
-            </p>
-          </div>
-          <div className="stat-box student-stat-box">
-            <p className="stat-label">Correct Answers</p>
-            <p className="stat-value text-[1.2rem]">
-              {correctAnswersCount} / {result.totalQuestions || 0}
-            </p>
-          </div>
-          <div className="stat-box student-stat-box">
-            <p className="stat-label">Incorrect Answers</p>
-            <p className="stat-value text-[1.2rem]">{incorrectAnswersCount}</p>
-          </div>
-          <div className="stat-box student-stat-box">
-            <p className="stat-label">Not Answered</p>
-            <p className="stat-value text-[1.2rem]">{unansweredCount}</p>
-          </div>
-          <div className="stat-box student-stat-box">
-            <p className="stat-label">Submitted At</p>
-            <p className="stat-value text-[1.1rem]">
-              {result.submittedAt
-                ? new Date(result.submittedAt).toLocaleString()
-                : "Not submitted"}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="student-page-section">
-        <div className="panel p-8">
-          <div className="result-summary-top">
-            <div>
-              <h2 className="section-title">Answer Review</h2>
-              <p className="section-subtitle">
-                See each question, your selected answer, and whether it was
-                correct.
-              </p>
-            </div>
-            <div className="result-summary-actions no-print">
-              <Link
-                to="/attempts"
-                className="result-action-button result-action-button-secondary inline-block text-center no-underline"
-              >
-                Back to Attempts
-              </Link>
-              <button
-                type="button"
-                className="result-action-button result-action-button-secondary"
-                onClick={handlePrint}
-              >
-                Print marks sheet
-              </button>
-            </div>
-          </div>
-
-          <div className="result-review-list">
-            {result.reviewQuestions?.map((question) => {
-              const selectedLabel =
-                question.selectedOption !== null &&
-                question.selectedOption !== undefined
-                  ? optionLabels[question.selectedOption] ||
-                    `Option ${question.selectedOption + 1}`
-                  : "Not Answered";
-              const statusText =
-                question.selectedOption === null ||
-                question.selectedOption === undefined
-                  ? "Not Answered"
-                  : question.isCorrect
-                    ? "Correct"
-                    : "Incorrect";
-
-              return (
-                <article
-                  key={question.questionId}
-                  className={`result-review-card ${
-                    question.selectedOption === null ||
-                    question.selectedOption === undefined
-                      ? "result-review-card-unanswered"
-                      : question.isCorrect
-                        ? "result-review-card-correct"
-                        : "result-review-card-incorrect"
-                  }`}
-                >
-                  <div className="result-review-header">
-                    <div>
-                      <p className="question-number">
-                        Question {question.questionNumber}
-                      </p>
-                      <h3 className="section-title mt-2">
-                        {question.questionText}
-                      </h3>
-                    </div>
-                    <span
-                      className={`result-status-pill ${
-                        question.selectedOption === null ||
-                        question.selectedOption === undefined
-                          ? "result-status-pill-unanswered"
-                          : question.isCorrect
-                            ? "result-status-pill-correct"
-                            : "result-status-pill-incorrect"
-                      }`}
-                    >
-                      {statusText}
-                    </span>
-                  </div>
-
-                  <div className="result-options-list">
-                    {question.options.map((option, index) => {
-                      const isSelected = question.selectedOption === index;
-
-                      return (
-                        <div
-                          key={`${question.questionId}-${index}`}
-                          className={`result-option-card ${
-                            isSelected ? "result-option-card-selected" : ""
-                          }`}
-                        >
-                          <span className="option-badge">
-                            {optionLabels[index] || index + 1}
-                          </span>
-                          <div className="result-option-copy">
-                            <p>{option}</p>
-                            <div className="result-option-tags">
-                              {isSelected && (
-                                <span className="result-option-tag result-option-tag-selected">
-                                  Your Answer
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="result-answer-summary">
-                    <div className="stat-box student-stat-box">
-                      <p className="stat-label">Your Answer</p>
-                      <p className="result-answer-value">{selectedLabel}</p>
-                    </div>
-                    <div className="stat-box student-stat-box">
-                      <p className="stat-label">Result</p>
-                      <p className="result-answer-value">{statusText}</p>
-                    </div>
-                    <div className="stat-box student-stat-box">
-                      <p className="stat-label">Marks</p>
-                      <p className="result-answer-value">
-                        {question.earnedMarks ?? 0} / {question.marks}
-                      </p>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-    </div>
+        <button className="secondary-button no-print" onClick={handlePrint}><Icon name="print" size={16} /> Print marks sheet</button>
+      </header>
+      <Summary items={[
+        ["Your score", result.score + " / " + result.totalMarks], ["Questions", result.totalQuestions],
+        ["Correct", correctAnswersCount], ["Incorrect", incorrectAnswersCount], ["Unanswered", unansweredCount],
+      ]} />
+      <h2>Answer review</h2>
+      <div className="panel"><Review questions={result.reviewQuestions || []} /></div>
+    </>
   );
 }
 

@@ -7,8 +7,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import CreateExam from "./pages/createExam";
 import AddQuestions from "./pages/addQuestions";
-import TeacherLayout from "./components/TeacherLayout";
-import StudentLayout from "./components/StudentLayout";
+import WorkspaceLayout from "./components/WorkspaceLayout";
 import TeacherResults from "./pages/TeacherResults";
 import StudentAttempts from "./pages/StudentAttempts";
 import EditExam from "./pages/EditExam";
@@ -30,7 +29,7 @@ const App = () => {
       <Route
         element={
           <ProtectedRoute roles={["student"]}>
-            <StudentLayout />
+            <WorkspaceLayout />
           </ProtectedRoute>
         }
       >
@@ -42,7 +41,7 @@ const App = () => {
       <Route
         element={
           <ProtectedRoute roles={["teacher", "org_admin"]}>
-            <TeacherLayout />
+            <WorkspaceLayout />
           </ProtectedRoute>
         }
       >

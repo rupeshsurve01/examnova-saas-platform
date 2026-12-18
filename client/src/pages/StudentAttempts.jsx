@@ -1,17 +1,20 @@
+import { Records, Search, Status, Message } from "../components/Records";
+import { Summary } from "../components/Review";
+import { formatDate, summarizeScores } from "../services/report";
 import { useEffect, useState } from "react";
 import API from "../services/api";
 import { useAuth } from "../context/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 const StudentAttempts = () => {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const { state } = useLocation();
   const [attempts, setAttempts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [sortBy, setSortBy] = useState("latest");
   const [filterBy, setFilterBy] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(state?.examCode || "");
 
   useEffect(() => {
     const fetchAttempts = async () => {
@@ -25,6 +28,7 @@ const StudentAttempts = () => {
         const response = await API.get(`/student/${user.id}/attempts`);
         setAttempts(response.data || []);
       } catch (err) {
+        if (err.response?.data?.message === "No attempts found") return;
         setErrorMessage(
           err.response?.data?.message || "Failed to fetch attempts.",
         );
@@ -36,30 +40,6 @@ const StudentAttempts = () => {
     fetchAttempts();
   }, [user?.id]);
 
-  const bestScore =
-    attempts.length > 0
-      ? Math.max(...attempts.map((attempt) => Number(attempt.score) || 0))
-      : 0;
-  const averageScore =
-    attempts.length > 0
-      ? (
-          attempts.reduce(
-            (total, attempt) => total + (Number(attempt.score) || 0),
-            0,
-          ) / attempts.length
-        ).toFixed(1)
-      : "0.0";
-  const latestAttemptDate =
-    attempts.length > 0
-      ? attempts.reduce((latest, attempt) => {
-          if (!attempt.submittedAt) {
-            return latest;
-          }
-
-          const submittedAt = new Date(attempt.submittedAt);
-          return !latest || submittedAt > latest ? submittedAt : latest;
-        }, null)
-      : null;
   const filteredAttempts = attempts.filter((attempt) => {
     const searchValue = searchQuery.trim().toLowerCase();
     const title = attempt.examId?.title?.toLowerCase() || "";
@@ -92,276 +72,62 @@ const StudentAttempts = () => {
       return (Number(first.score) || 0) - (Number(second.score) || 0);
     }
 
-    const firstDate = first.submittedAt
-      ? new Date(first.submittedAt).getTime()
-      : 0;
-    const secondDate = second.submittedAt
-      ? new Date(second.submittedAt).getTime()
-      : 0;
-
+    const firstDate = Date.parse(first.submittedAt || first.startedAt || first.createdAt);
+    const secondDate = Date.parse(second.submittedAt || second.startedAt || second.createdAt);
     return secondDate - firstDate;
   });
 
-  if (loading) {
-    return (
-      <div className="student-page-shell">
-        <section className="page-header student-hero">
-          <div>
-            <span className="student-kicker">Attempt History</span>
-            <h1 className="page-title">My Attempts</h1>
-            <p className="page-subtitle">
-              Review the exams you have attempted and the scores recorded so
-              far.
-            </p>
-          </div>
-        </section>
-
-        <section className="student-page-section">
-          <div className="panel p-8 text-center">
-            <h2 className="section-title">Loading attempts</h2>
-            <p className="section-subtitle">
-              Fetching your exam attempt history.
-            </p>
-          </div>
-        </section>
-      </div>
-    );
-  }
-
-  if (errorMessage) {
-    return (
-      <div className="student-page-shell">
-        <section className="page-header student-hero">
-          <div>
-            <span className="student-kicker">Attempt History</span>
-            <h1 className="page-title">My Attempts</h1>
-            <p className="page-subtitle">
-              Review the exams you have attempted and the scores recorded so
-              far.
-            </p>
-          </div>
-        </section>
-
-        <section className="student-page-section">
-          <div className="panel p-8 text-center">
-            <h2 className="section-title">Unable to load attempts</h2>
-            <p className="section-subtitle">{errorMessage}</p>
-          </div>
-        </section>
-      </div>
-    );
-  }
-
-  if (attempts.length === 0) {
-    return (
-      <div className="student-page-shell">
-        <section className="page-header student-hero">
-          <div>
-            <span className="student-kicker">Attempt History</span>
-            <h1 className="page-title">My Attempts</h1>
-            <p className="page-subtitle">
-              Review the exams you have attempted and the scores recorded so
-              far.
-            </p>
-          </div>
-        </section>
-
-        <section className="student-page-section">
-          <div className="panel p-8 text-center">
-            <h2 className="section-title">No attempts yet</h2>
-            <p className="section-subtitle">
-              You have not attempted any exams yet. Once you complete an exam,
-              it will appear here.
-            </p>
-          </div>
-        </section>
-      </div>
-    );
-  }
-
+  const { highest, average, latest } = summarizeScores(attempts);
   return (
-    <div className="student-page-shell">
-      <section className="page-header student-hero">
-        <div>
-          <span className="student-kicker">Attempt History</span>
-          <h1 className="page-title">My Attempts</h1>
-          <p className="page-subtitle">
-            Review the exams you have attempted and the scores recorded so far.
-          </p>
-        </div>
-
-        <div className="stats-grid">
-          <div className="stat-box student-stat-box">
-            <p className="stat-label">Total attempts</p>
-            <p className="stat-value">{attempts.length}</p>
-          </div>
-          <div className="stat-box student-stat-box">
-            <p className="stat-label">Best Score</p>
-            <p className="stat-value">{bestScore}</p>
-          </div>
-          <div className="stat-box student-stat-box">
-            <p className="stat-label">Average Score</p>
-            <p className="stat-value">{averageScore}</p>
-          </div>
-          <div className="stat-box student-stat-box">
-            <p className="stat-label">Latest Attempt</p>
-            <p className="stat-value">
-              {latestAttemptDate
-                ? latestAttemptDate.toLocaleDateString()
-                : "N/A"}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="student-page-section">
-        <div className="panel student-attempt-toolbar">
-          <div>
-            <h2 className="section-title">Exam history</h2>
-            <p className="section-subtitle">
-              Showing {visibleAttempts.length} of {attempts.length} attempts.
-            </p>
-          </div>
-
-          <div className="student-attempt-controls">
-            <label className="student-filter-group student-search-group">
-              <span className="student-filter-label">Search</span>
-              <input
-                type="text"
-                className="form-input student-filter-input"
-                placeholder="Search by exam title or code"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-              />
-            </label>
-
-            <label className="student-filter-group">
-              <span className="student-filter-label">Sort By</span>
-              <select
-                className="form-input student-filter-input"
-                value={sortBy}
-                onChange={(event) => setSortBy(event.target.value)}
-              >
-                <option value="latest">Latest</option>
-                <option value="highest">Highest Score</option>
-                <option value="lowest">Lowest Score</option>
-              </select>
-            </label>
-
-            <div className="student-filter-group">
-              <span className="student-filter-label">Filter</span>
-              <div className="student-filter-chips">
-                <button
-                  type="button"
-                  className={`student-filter-chip ${
-                    filterBy === "all" ? "student-filter-chip-active" : ""
-                  }`}
-                  onClick={() => setFilterBy("all")}
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  className={`student-filter-chip ${
-                    filterBy === "completed"
-                      ? "student-filter-chip-active"
-                      : ""
-                  }`}
-                  onClick={() => setFilterBy("completed")}
-                >
-                  Completed
-                </button>
-                <button
-                  type="button"
-                  className={`student-filter-chip ${
-                    filterBy === "pending"
-                      ? "student-filter-chip-active"
-                      : ""
-                  }`}
-                  onClick={() => setFilterBy("pending")}
-                >
-                  Pending
-                </button>
+    <>
+      <header className="page-heading"><h1>My attempts</h1></header>
+      {loading ? <Message title="Loading attempts…" /> :
+        errorMessage ? <Message error title={errorMessage} /> :
+        !attempts.length ? <Message title="No attempts yet">
+          <p>Your exam history will appear here.</p>
+          <Link to="/dashboard" className="secondary-button">Browse exams</Link>
+        </Message> : (
+          <>
+            <Summary items={[["Total attempts", attempts.length], ["Best score", highest], ["Average score", average], ["Last submission", formatDate(latest)]]} />
+            <div className="filters">
+              <Search value={searchQuery} onChange={setSearchQuery} />
+              <div className="actions">
+                <select className="filter-select" aria-label="Attempt status" value={filterBy} onChange={event => setFilterBy(event.target.value)}>
+                  <option value="all">All attempts</option><option value="completed">Submitted</option><option value="pending">Pending</option>
+                </select>
+                <select className="filter-select" aria-label="Sort by" value={sortBy} onChange={event => setSortBy(event.target.value)}>
+                  <option value="latest">Newest first</option><option value="highest">Highest score</option><option value="lowest">Lowest score</option>
+                </select>
               </div>
             </div>
-          </div>
-        </div>
-
-        {visibleAttempts.length === 0 ? (
-          <div className="panel p-8 text-center">
-            <h2 className="section-title">No attempts match this view</h2>
-            <p className="section-subtitle">
-              Try a different search, filter, or sort option to see more
-              results.
-            </p>
-          </div>
-        ) : (
-        <div className="exam-grid">
-          {visibleAttempts.map((attempt) => (
-            <article
-              key={attempt._id}
-              className="exam-card student-exam-card student-attempt-card"
-            >
-              <div className="student-attempt-header">
-                <div>
-                  <h2 className="section-title">
-                    {attempt.examId?.title || "Unknown Exam"}
-                  </h2>
-                  <p className="section-subtitle">
-                    Review your performance for this completed exam attempt.
-                  </p>
-                </div>
-                <span className="student-attempt-score-pill">
-                  Score: {attempt.score ?? 0}
-                </span>
-              </div>
-
-              <div className="exam-card-meta mt-5">
-                <div className="meta-row">
-                  <span>Attempt</span>
-                  <strong>Attempt #{attempt.attemptNumber || 1}</strong>
-                </div>
-                <div className="meta-row">
-                  <span>Exam Code</span>
-                  <strong>{attempt.examId?.examCode || "No Code"}</strong>
-                </div>
-                <div className="meta-row">
-                  <span>Duration</span>
-                  <strong>
-                    {attempt.examId?.duration
-                      ? `${attempt.examId.duration} minutes`
-                      : "N/A"}
-                  </strong>
-                </div>
-                <div className="meta-row">
-                  <span>Submitted At</span>
-                  <strong>
-                    {attempt.submittedAt
-                      ? new Date(attempt.submittedAt).toLocaleString()
-                      : "Not submitted yet"}
-                  </strong>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="primary-button mt-6 w-full"
-                onClick={() => {
-                  if (!attempt.examId?._id) {
-                    return;
-                  }
-
-                  navigate(`/result/${attempt._id}`);
-                }}
-                disabled={!attempt._id || !attempt.submittedAt}
-              >
-                View Result
-              </button>
-            </article>
-          ))}
-        </div>
+            {!visibleAttempts.length ? <Message title="No matching attempts" /> :
+              <Records rows={visibleAttempts} label="Attempts" key={JSON.stringify([searchQuery,filterBy,sortBy])}>
+                {rows => (
+                  <table className="data-table">
+                    <thead><tr><th>Exam</th><th>Status</th><th>Attempt</th><th>Score</th><th>Submitted</th><th className="end">Result</th></tr></thead>
+                    <tbody>
+                      {rows.map(row => (
+                        <tr key={row._id}>
+                          <td className="name-cell"><strong>{row.examId?.title || "Exam"}</strong>
+                            <code>{row.examId?.examCode} · {row.examId?.duration} min</code>
+                          </td>
+                          <td className="status-cell">{row.submittedAt ? <Status tone="good">Submitted</Status> : <Status tone="wait">Pending</Status>}</td>
+                          <td data-label="Attempt">{row.attemptNumber || 1}</td>
+                          <td data-label="Score">{row.submittedAt ? (row.score ?? 0) + " / " + (row.examId?.totalMarks ?? "—") : "—"}</td>
+                          <td data-label="Submitted">{formatDate(row.submittedAt)}</td>
+                          <td className="action-cell"><div className="actions">
+                            {row.submittedAt ? <Link className="secondary-button" to={"/result/" + row._id}>View result</Link> :
+                              <Link className="text-link" to="/dashboard">My exams</Link>}
+                          </div></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </Records>}
+          </>
         )}
-      </section>
-    </div>
+    </>
   );
 };
 

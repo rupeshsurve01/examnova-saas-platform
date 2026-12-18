@@ -1,31 +1,25 @@
-function QuestionCard({ question, index, handleAnswer, selected }) {
-  return (
-    <div className="question-shell" tabIndex={-1} id={`question-${question._id}`}>
-      <p className="question-number">Question {index + 1}</p>
-      <h3 className="section-title mt-2 text-[1.2rem]">{question.questionText}</h3>
+import Icon from "./Icon";
 
-      <div className="mt-5 space-y-3">
+export default function QuestionCard({ question, index, count, handleAnswer, selected, onFlag, flagged, disabled }) {
+  const id = "question-" + question._id;
+  return (
+    <article className="panel pad question-shell" tabIndex={-1} id={id} aria-labelledby={id + "-title"}>
+      <div className="between">
+        <span className="question-num">Question {index + 1} of {count} · {question.marks} {question.marks === 1 ? "mark" : "marks"}</span>
+        <button className="flag" type="button" aria-pressed={flagged} onClick={onFlag}>
+          <Icon name="flag" size={16} /> {flagged ? "Marked for review" : "Mark for review"}
+        </button>
+      </div>
+      <fieldset disabled={disabled}>
+        <legend id={id + "-title"} className="pre-wrap">{question.questionText}</legend>
         {question.options.map((option, i) => (
-          <label
-            key={i}
-            className={`option-card ${
-              selected === i ? "option-card-selected" : ""
-            }`}
-          >
-            <input
-              type="radio"
-              name={question._id}
-              checked={selected === i}
-              onChange={() => handleAnswer(question._id, i)}
-              className="h-4 w-4 accent-[var(--primary)]"
-            />
-            <span className="option-badge">{String.fromCharCode(65 + i)}</span>
-            <span>{option}</span>
+          <label key={i} className={"option-card" + (selected === i ? " selected" : "")}>
+            <input type="radio" name={question._id} checked={selected === i} onChange={() => handleAnswer(question._id, i)} />
+            <b>{String.fromCharCode(65 + i)}.</b>
+            <span className="pre-wrap">{option}</span>
           </label>
         ))}
-      </div>
-    </div>
+      </fieldset>
+    </article>
   );
 }
-
-export default QuestionCard;
